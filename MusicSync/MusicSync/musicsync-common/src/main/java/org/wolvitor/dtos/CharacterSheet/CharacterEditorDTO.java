@@ -72,4 +72,11 @@ public class CharacterEditorDTO {
     // as "already chosen" (T8): spell id -> the name of the unlinked class
     // entry the stored switched-on row sits on, "" for a row without a class.
     private Map<Long, String> spellsChosenElsewhere = new LinkedHashMap<>();
+    // Part C2: the linked background and its replacements; backgroundId is null
+    // without a link (a PDF background is only text). equipmentItemIds stays
+    // empty: the client computes the duplicates and the rows from the draft.
+    private BackgroundDraftDTO background = new BackgroundDraftDTO();
+    // Part C2: the stored background text (the PDF's, or the linked background's
+    // name); read-only in the editor, shown while nothing is linked.
+    private String backgroundText;
 }

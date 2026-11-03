@@ -961,7 +961,13 @@ and missing `equipment` is `[]`; **PUT is a full replace and requires both**
 
 Everything is validated before anything is changed: a rejected PUT leaves the
 stored background as it was. Deleting a background deletes its parts and
-equipment rows (not the catalogue items). Deleting a **catalogue item** that
+equipment rows (not the catalogue items). Deleting a background that
+characters use answers `409 This background has N characters; remove it from
+them first.` (`character` when N is 1). Removing a part, or narrowing a choice,
+that a character has picked answers 409 too: `a character has picked 'X' or
+something inside it; it can't be deleted`, `a character made N picks for 'X';
+it can't allow fewer`, or `a character picked 'V' for 'X'; keep it in the
+allowed list`. Deleting a **catalogue item** that
 a background's equipment names answers `409 this item is used by a
 background's starting equipment; remove it there first`.
 

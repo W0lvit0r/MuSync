@@ -9,6 +9,9 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.wolvitor.CharacterSheet.entities.Character;
+import org.wolvitor.CharacterSheet.derived.CharacterChoices;
+import org.wolvitor.CharacterSheet.entities.CharacterBackgroundReplacement;
+import org.wolvitor.CharacterSheet.entities.CharacterSkill;
 import org.wolvitor.CharacterSheet.entities.CharacterFeat;
 import org.wolvitor.CharacterSheet.entities.CharacterFeatPick;
 import org.wolvitor.CharacterSheet.entities.CharacterPick;
@@ -16,12 +19,20 @@ import org.wolvitor.CharacterSheet.entities.CharacterSpell;
 import org.wolvitor.CharacterSheet.entities.Class;
 import org.wolvitor.CharacterSheet.entities.ClassSpellBudget;
 import org.wolvitor.CharacterSheet.entities.SkillDefinition;
+import org.wolvitor.Classes.entities.Background;
+import org.wolvitor.Classes.entities.BackgroundEquipment;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.Feat;
 import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.entities.FeaturePickCount;
 import org.wolvitor.Classes.entities.FeatureRoot;
 import org.wolvitor.Classes.entities.FeatureSelectionValue;
+import org.wolvitor.Classes.entities.Passive;
+import org.wolvitor.Classes.entities.ProficiencyEffect;
+import org.wolvitor.common.entitites.CatalogItem;
+import org.wolvitor.dtos.CharacterSheet.BackgroundDraftDTO;
+import org.wolvitor.dtos.CharacterSheet.BackgroundReplacementDTO;
+import org.wolvitor.enums.ItemCategory;
 import org.wolvitor.Classes.entities.Species;
 import org.wolvitor.Classes.entities.Subclass;
 import org.wolvitor.Classes.services.FeatCatalog;
@@ -47,6 +58,7 @@ import org.wolvitor.enums.SelectionType;
 import org.wolvitor.enums.SizeEnum;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.List;
@@ -57,7 +69,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @DataJpaTest
 @Import({CharacterDraftValidator.class, CharacterPickValidator.class, CharacterFeatValidator.class, FeatCatalog.class,
-        SubclassCatalog.class, SpeciesCatalog.class, SpellChoiceRules.class,
+        org.wolvitor.Classes.services.BackgroundCatalog.class, SubclassCatalog.class, SpeciesCatalog.class, SpellChoiceRules.class,
         org.wolvitor.Spells.services.ClassSpellLists.class,
         // B3b: the validator asks ClassSpellRules about a draft entry's spells.
         ClassSpellRules.class, SpellBudgetCalculator.class, SpellSlotCalculator.class, CasterProgressionResolver.class})
@@ -1001,5 +1013,537 @@ class CharacterDraftValidatorTest {
 
         assertThat(validate(draft)).extracting(DraftFieldErrorDTO::getTab)
                 .containsExactly("GENERAL", "SPECIES", "SPELLS");
+    }
+
+    // ---- background (character creation Part C2) ---------------------------
+
+    private static final String SMITHS = "SMITHS_TOOLS";
+    private static final String MASONS = "MASONS_TOOLS";
+    private static final String BREWERS = "BREWERS_SUPPLIES";
+
+    private SkillDefinition insight;
+    private SkillDefinition religion;
+    private SkillDefinition stealthSkill;
+    private SkillDefinition arcanaSkill;
+    private Background acolyte;
+
+    private SkillDefinition persistStandardSkill(String name) {
+        SkillDefinition def = new SkillDefinition();
+        def.setName(name);
+        def.setMainAbility(Ability.WIS);
+        def.getViews().add(CharacterSheetView.EXPLORATION);
+        return entityManager.persist(def);
+    }
+
+    private Background persistBackground(Long campaignId, String name) {
+        Background background = new Background();
+        background.setCampaignId(campaignId);
+        background.setName(name);
+        return entityManager.persist(background);
+    }
+
+    private void persistGrant(FeatureRoot root, String name, ProficiencyEffect... effects) {
+        Feature feature = new Feature();
+        feature.setName(name);
+        feature.setLevel(1);
+        feature.setKind(FeatureKind.GRANTED);
+        Passive passive = new Passive(null, feature, name, null, new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
+        for (ProficiencyEffect effect : effects) {
+            effect.setPassive(passive);
+            passive.getProficiencyEffects().add(effect);
+        }
+        feature.setPassives(new ArrayList<>(List.of(passive)));
+        root.adopt(feature);
+        root.getFeatures().add(feature);
+        entityManager.persist(feature);
+    }
+
+    private static ProficiencyEffect skillEffect(SkillDefinition skill) {
+        ProficiencyEffect effect = new ProficiencyEffect();
+        effect.setCategory(ProficiencyCategory.SKILL);
+        effect.setSkillDefinition(skill);
+        effect.setLevel(ProficencyLevel.FULL);
+        return effect;
+    }
+
+    private static ProficiencyEffect toolEffect(String tool) {
+        ProficiencyEffect effect = new ProficiencyEffect();
+        effect.setCategory(ProficiencyCategory.TOOL);
+        effect.setValue(tool);
+        return effect;
+    }
+
+    // The Acolyte grants Insight, Religion and Smith's Tools. The Fighter
+    // grants Insight, Stealth and Smith's Tools: Insight and the tool are duplicates.
+    private void persistAcolyte() {
+        insight = persistStandardSkill("Insight");
+        religion = persistStandardSkill("Religion");
+        stealthSkill = persistStandardSkill("Stealth");
+        arcanaSkill = persistStandardSkill("Arcana");
+        acolyte = persistBackground(null, "Acolyte");
+        persistGrant(acolyte, "Acolyte Skills", skillEffect(insight), skillEffect(religion), toolEffect(SMITHS));
+        persistGrant(fighter, "Fighter Training", skillEffect(insight), skillEffect(stealthSkill), toolEffect(SMITHS));
+    }
+
+    private static BackgroundDraftDTO backgroundDraft(Long id, BackgroundReplacementDTO... replacements) {
+        BackgroundDraftDTO dto = new BackgroundDraftDTO();
+        dto.setBackgroundId(id);
+        dto.setReplacements(new ArrayList<>(Arrays.asList(replacements)));
+        return dto;
+    }
+
+    private static BackgroundReplacementDTO skillSwap(Long replaced, Long replacement) {
+        BackgroundReplacementDTO dto = new BackgroundReplacementDTO();
+        dto.setReplacedSkillId(replaced);
+        dto.setReplacementSkillId(replacement);
+        return dto;
+    }
+
+    private static BackgroundReplacementDTO toolSwap(String replaced, String replacement) {
+        BackgroundReplacementDTO dto = new BackgroundReplacementDTO();
+        dto.setReplacedTool(replaced);
+        dto.setReplacementTool(replacement);
+        return dto;
+    }
+
+    private CharacterDraftDTO withBackground(BackgroundDraftDTO background) {
+        CharacterDraftDTO draft = valid();
+        draft.setBackground(background);
+        return draft;
+    }
+
+    private static final String REPLACEMENT_0 = "background.replacements[0]";
+    private static final String NOT_A_DUPLICATE = "This proficiency isn't a duplicate.";
+    private static final String ALREADY_HELD = "You already have this proficiency.";
+    private static final String UNKNOWN_PROFICIENCY = "Unknown proficiency.";
+
+    @Test
+    void aBackgroundWithoutReplacementsIsValid() {
+        persistAcolyte();
+        assertThat(validate(withBackground(backgroundDraft(acolyte.getId())))).isEmpty();
+    }
+
+    @Test
+    void noBackgroundIsValid() {
+        assertThat(validate(withBackground(backgroundDraft(null)))).isEmpty();
+    }
+
+    @Test
+    void unknownBackgroundId() {
+        assertSingle(withBackground(backgroundDraft(999_999L)), "BACKGROUND", "background.backgroundId",
+                "Unknown background.");
+    }
+
+    @Test
+    void anotherCampaignsBackgroundIsUnknown() {
+        Background other = persistBackground(campaignB.getId(), "Other");
+        assertSingle(withBackground(backgroundDraft(other.getId())), "BACKGROUND", "background.backgroundId",
+                "Unknown background.");
+    }
+
+    @Test
+    void theCampaignsOwnBackgroundIsKnown() {
+        Background own = persistBackground(campaignA.getId(), "Own");
+        assertThat(validate(withBackground(backgroundDraft(own.getId())))).isEmpty();
+    }
+
+    @Test
+    void anUnknownBackgroundSkipsThePicks() {
+        CharacterDraftDTO draft = withBackground(backgroundDraft(999_999L));
+        draft.setPicks(List.of(unknownChoicePick()));
+        assertSingle(draft, "BACKGROUND", "background.backgroundId", "Unknown background.");
+    }
+
+    @Test
+    void replacingADuplicateIsValid() {
+        persistAcolyte();
+        assertThat(validate(withBackground(backgroundDraft(acolyte.getId(),
+                skillSwap(insight.getId(), arcanaSkill.getId()), toolSwap(SMITHS, MASONS))))).isEmpty();
+    }
+
+    @Test
+    void replacingANonDuplicate() {
+        persistAcolyte();
+        assertSingle(withBackground(backgroundDraft(acolyte.getId(), skillSwap(religion.getId(), arcanaSkill.getId()))),
+                "BACKGROUND", REPLACEMENT_0, NOT_A_DUPLICATE);
+    }
+
+    @Test
+    void replacingANonDuplicateTool() {
+        persistAcolyte();
+        assertSingle(withBackground(backgroundDraft(acolyte.getId(), toolSwap(MASONS, BREWERS))),
+                "BACKGROUND", REPLACEMENT_0, NOT_A_DUPLICATE);
+    }
+
+    // One duplicate gives one replacement, never two free proficiencies.
+    @Test
+    void replacingTheSameDuplicateTwice() {
+        persistAcolyte();
+        assertSingle(withBackground(backgroundDraft(acolyte.getId(),
+                        skillSwap(insight.getId(), arcanaSkill.getId()),
+                        skillSwap(insight.getId(), persistStandardSkill("History").getId()))),
+                "BACKGROUND", "background.replacements[1]", NOT_A_DUPLICATE);
+    }
+
+    @Test
+    void aReplacementHeldFromAnotherSource() {
+        persistAcolyte();
+        assertSingle(withBackground(backgroundDraft(acolyte.getId(), skillSwap(insight.getId(), stealthSkill.getId()))),
+                "BACKGROUND", REPLACEMENT_0, ALREADY_HELD);
+    }
+
+    @Test
+    void aReplacementTheBackgroundGrants() {
+        persistAcolyte();
+        assertSingle(withBackground(backgroundDraft(acolyte.getId(), skillSwap(insight.getId(), religion.getId()))),
+                "BACKGROUND", REPLACEMENT_0, ALREADY_HELD);
+    }
+
+    @Test
+    void aReplacementToolHeldFromAnotherSource() {
+        persistAcolyte();
+        assertSingle(withBackground(backgroundDraft(acolyte.getId(), toolSwap(SMITHS, SMITHS))),
+                "BACKGROUND", REPLACEMENT_0, ALREADY_HELD);
+    }
+
+    @Test
+    void aReplacementTakenByAnotherReplacement() {
+        persistAcolyte();
+        SkillDefinition history = persistStandardSkill("History");
+        persistGrant(acolyte, "More", skillEffect(history));
+        persistGrant(fighter, "More", skillEffect(history));
+        assertSingle(withBackground(backgroundDraft(acolyte.getId(),
+                        skillSwap(insight.getId(), arcanaSkill.getId()),
+                        skillSwap(history.getId(), arcanaSkill.getId()))),
+                "BACKGROUND", "background.replacements[1]", ALREADY_HELD);
+    }
+
+    @Test
+    void anUnknownSkillIsAnUnknownProficiency() {
+        persistAcolyte();
+        assertSingle(withBackground(backgroundDraft(acolyte.getId(), skillSwap(insight.getId(), 999_999L))),
+                "BACKGROUND", REPLACEMENT_0, UNKNOWN_PROFICIENCY);
+        assertSingle(withBackground(backgroundDraft(acolyte.getId(), skillSwap(999_999L, arcanaSkill.getId()))),
+                "BACKGROUND", REPLACEMENT_0, UNKNOWN_PROFICIENCY);
+    }
+
+    @Test
+    void aSkillWithoutASheetViewCannotBeTheReplacement() {
+        persistAcolyte();
+        SkillDefinition custom = new SkillDefinition();
+        custom.setName("Basket Weaving");
+        custom.setMainAbility(Ability.DEX);
+        entityManager.persist(custom);
+        assertSingle(withBackground(backgroundDraft(acolyte.getId(), skillSwap(insight.getId(), custom.getId()))),
+                "BACKGROUND", REPLACEMENT_0, UNKNOWN_PROFICIENCY);
+    }
+
+    // A homebrew grant of a skill without a sheet view can still be replaced.
+    @Test
+    void aDuplicateWithoutASheetViewCanBeReplaced() {
+        persistAcolyte();
+        SkillDefinition custom = new SkillDefinition();
+        custom.setName("Basket Weaving");
+        custom.setMainAbility(Ability.DEX);
+        entityManager.persist(custom);
+        persistGrant(acolyte, "Weaving", skillEffect(custom));
+        persistGrant(fighter, "Weaving", skillEffect(custom));
+        assertThat(validate(withBackground(backgroundDraft(acolyte.getId(),
+                skillSwap(custom.getId(), arcanaSkill.getId()))))).isEmpty();
+    }
+
+    @Test
+    void anUnknownToolIsAnUnknownProficiency() {
+        persistAcolyte();
+        assertSingle(withBackground(backgroundDraft(acolyte.getId(), toolSwap(SMITHS, "NOT_A_TOOL"))),
+                "BACKGROUND", REPLACEMENT_0, UNKNOWN_PROFICIENCY);
+    }
+
+    @Test
+    void mixedKindsAreAnUnknownProficiency() {
+        persistAcolyte();
+        BackgroundReplacementDTO mixed = new BackgroundReplacementDTO();
+        mixed.setReplacedSkillId(insight.getId());
+        mixed.setReplacementTool(MASONS);
+        assertSingle(withBackground(backgroundDraft(acolyte.getId(), mixed)),
+                "BACKGROUND", REPLACEMENT_0, UNKNOWN_PROFICIENCY);
+
+        BackgroundReplacementDTO both = skillSwap(insight.getId(), arcanaSkill.getId());
+        both.setReplacedTool(SMITHS);
+        both.setReplacementTool(MASONS);
+        assertSingle(withBackground(backgroundDraft(acolyte.getId(), both)),
+                "BACKGROUND", REPLACEMENT_0, UNKNOWN_PROFICIENCY);
+
+        assertSingle(withBackground(backgroundDraft(acolyte.getId(), new BackgroundReplacementDTO())),
+                "BACKGROUND", REPLACEMENT_0, UNKNOWN_PROFICIENCY);
+        assertSingle(withBackground(backgroundDraft(acolyte.getId(), (BackgroundReplacementDTO) null)),
+                "BACKGROUND", REPLACEMENT_0, UNKNOWN_PROFICIENCY);
+    }
+
+    @Test
+    void replacementsWaitForValidClasses() {
+        persistAcolyte();
+        CharacterDraftDTO draft = withBackground(backgroundDraft(acolyte.getId(),
+                skillSwap(religion.getId(), arcanaSkill.getId())));
+        draft.setClasses(new ArrayList<>());
+        assertSingle(draft, "CLASS", "classes", "Add at least one class.");
+    }
+
+    @Test
+    void aFeatsDraftSkillIsADuplicate() {
+        persistAcolyte();
+        Feat skilled = new Feat();
+        skilled.setName("Skilled");
+        entityManager.persist(skilled);
+        Feature skills = persistChoice(skilled, "Skills", 1, SelectionType.PROFICIENCY);
+        skills.setProficiencyCategory(ProficiencyCategory.SKILL);
+        Feature featChoice = persistChoice(fighter, "Feat", 1, SelectionType.FEAT);
+        FeatDraftDTO entry = featEntry(null, skilled.getId(), featChoice.getId());
+        entry.setPicks(List.of(pick(skills.getId(), List.of(), List.of(), List.of(religion.getId()))));
+        CharacterDraftDTO draft = withBackground(backgroundDraft(acolyte.getId(),
+                skillSwap(religion.getId(), arcanaSkill.getId())));
+        draft.setFeats(List.of(entry));
+
+        assertThat(validate(draft)).isEmpty();
+    }
+
+    // ---- equipment ---------------------------------------------------------
+
+    private CatalogItem persistItem(String name) {
+        CatalogItem item = new CatalogItem();
+        item.setName(name);
+        item.setCategory(ItemCategory.values()[0]);
+        return entityManager.persist(item);
+    }
+
+    private void persistRow(Background background, int position, CatalogItem... items) {
+        BackgroundEquipment row = new BackgroundEquipment();
+        row.setBackground(background);
+        row.setPosition(position);
+        row.setItems(new ArrayList<>(List.of(items)));
+        background.getEquipment().add(row);
+        entityManager.persist(row);
+    }
+
+    private CatalogItem robes;
+    private CatalogItem dice;
+    private CatalogItem cards;
+    private Background gambler;
+
+    private void persistGambler() {
+        robes = persistItem("Robes");
+        dice = persistItem("Dice");
+        cards = persistItem("Cards");
+        gambler = persistBackground(null, "Gambler");
+        persistRow(gambler, 0, robes);
+        persistRow(gambler, 1, dice, cards);
+    }
+
+    private CharacterDraftDTO withEquipment(Long... itemIds) {
+        BackgroundDraftDTO background = backgroundDraft(gambler.getId());
+        background.setEquipmentItemIds(new ArrayList<>(Arrays.asList(itemIds)));
+        return withBackground(background);
+    }
+
+    private List<DraftFieldErrorDTO> validateStored(CharacterDraftDTO draft, boolean imported, Background linked) {
+        Character stored = new Character();
+        stored.setCampaignId(campaignA.getId());
+        stored.setImported(imported);
+        stored.setLinkedBackground(linked);
+        entityManager.persist(stored);
+        entityManager.flush();
+        entityManager.clear();
+        return validator.validate(campaignA.getId(), draft, Map.of(), Set.of(),
+                entityManager.find(Character.class, stored.getId()));
+    }
+
+    @Test
+    void theRowsItemsAreValid() {
+        persistGambler();
+        assertThat(validate(withEquipment(robes.getId(), cards.getId()))).isEmpty();
+    }
+
+    @Test
+    void anUnchosenRowIsValid() {
+        persistGambler();
+        assertThat(validate(withEquipment(robes.getId(), null))).isEmpty();
+    }
+
+    @Test
+    void anItemOfAnotherRowIsNotAllowed() {
+        persistGambler();
+        assertSingle(withEquipment(dice.getId(), cards.getId()), "BACKGROUND", "background.equipment[0]",
+                "Not an allowed item.");
+    }
+
+    @Test
+    void aWrongListLengthIsNotAllowed() {
+        persistGambler();
+        assertSingle(withEquipment(robes.getId()), "BACKGROUND", "background.equipment", "Not an allowed item.");
+        assertSingle(withEquipment(robes.getId(), dice.getId(), null), "BACKGROUND", "background.equipment",
+                "Not an allowed item.");
+    }
+
+    @Test
+    void equipmentIsCheckedWhenTheBackgroundChanges() {
+        persistGambler();
+        Background old = persistBackground(null, "Old");
+        assertThat(validateStored(withEquipment(robes.getId()), false, old))
+                .extracting(DraftFieldErrorDTO::getField).containsExactly("background.equipment");
+    }
+
+    @Test
+    void equipmentIsNotCheckedWhileTheBackgroundStays() {
+        persistGambler();
+        assertThat(validateStored(withEquipment(robes.getId()), false, gambler)).isEmpty();
+    }
+
+    // P3 + the owner's ruling: an imported character's Finish grants no items,
+    // so it never reads the list.
+    @Test
+    void equipmentIsNotCheckedForAnImportedCharacter() {
+        persistGambler();
+        assertThat(validateStored(withEquipment(), true, null)).isEmpty();
+    }
+
+    // ---- older clients and picks -------------------------------------------
+
+    private Character persistStored(Background linked, ProficencyLevel skillLevel, SkillDefinition skill,
+                                    SkillDefinition replaced, SkillDefinition replacement) {
+        Character stored = new Character();
+        stored.setCampaignId(campaignA.getId());
+        stored.setLinkedBackground(linked);
+        if (skill != null) {
+            CharacterSkill row = new CharacterSkill();
+            row.setCharacter(stored);
+            row.setSkillDefinition(skill);
+            row.setProficiency(skillLevel);
+            stored.getSkills().add(row);
+        }
+        if (replaced != null) {
+            CharacterBackgroundReplacement row = new CharacterBackgroundReplacement();
+            row.setCharacter(stored);
+            row.setReplacedSkill(replaced);
+            row.setReplacementSkill(replacement);
+            stored.getBackgroundReplacements().add(row);
+        }
+        entityManager.persist(stored);
+        entityManager.flush();
+        entityManager.clear();
+        return entityManager.find(Character.class, stored.getId());
+    }
+
+    // W1: a stored PDF proficiency is no duplicate source, though the editor
+    // passes it as the baseline.
+    @Test
+    void aStoredPdfProficiencyIsNoDuplicate() {
+        persistAcolyte();
+        Background scholar = persistBackground(null, "Scholar");
+        persistGrant(scholar, "Scholar Skills", skillEffect(religion));
+        Character stored = persistStored(null, ProficencyLevel.FULL, religion, null, null);
+        CharacterDraftDTO draft = withBackground(backgroundDraft(scholar.getId(),
+                skillSwap(religion.getId(), arcanaSkill.getId())));
+
+        List<DraftFieldErrorDTO> errors = validator.validate(campaignA.getId(), draft, Map.of(),
+                CharacterChoices.proficientBaseline(stored), stored);
+
+        assertThat(errors).hasSize(1);
+        assertThat(errors.get(0).getField()).isEqualTo(REPLACEMENT_0);
+        assertThat(errors.get(0).getMessage()).isEqualTo(NOT_A_DUPLICATE);
+    }
+
+    // P1: with the background absent nothing of it is read, not even a stale
+    // stored replacement that would fail were it sent.
+    @Test
+    void absentBackgroundSkipsAll() {
+        persistAcolyte();
+        // Religion is no duplicate of the Fighter: sent in a draft, the row fails.
+        assertSingle(withBackground(backgroundDraft(acolyte.getId(), skillSwap(religion.getId(), arcanaSkill.getId()))),
+                "BACKGROUND", REPLACEMENT_0, NOT_A_DUPLICATE);
+        Character stored = persistStored(acolyte, ProficencyLevel.FULL, insight, religion, arcanaSkill);
+        CharacterDraftDTO draft = valid();
+        draft.setBackground(null);
+
+        assertThat(validator.validate(campaignA.getId(), draft, Map.of(),
+                CharacterChoices.proficientBaseline(stored), stored)).isEmpty();
+    }
+
+    private Feature persistBackgroundChoice(Background background) {
+        Feature choice = persistChoice(background, "Tongue", 1, SelectionType.PROFICIENCY);
+        choice.setProficiencyCategory(ProficiencyCategory.TOOL);
+        return choice;
+    }
+
+    @Test
+    void aPickOfTheBackgroundsChoiceIsValidated() {
+        Background sage = persistBackground(null, "Sage");
+        Feature choice = persistBackgroundChoice(sage);
+        CharacterDraftDTO draft = withBackground(backgroundDraft(sage.getId()));
+
+        draft.setPicks(List.of(pick(choice.getId(), List.of(), List.of(MASONS), List.of())));
+        assertThat(validate(draft)).isEmpty();
+
+        draft.setPicks(List.of(pick(choice.getId(), List.of(), List.of(MASONS, SMITHS), List.of())));
+        assertSingle(draft, "BACKGROUND", "picks[" + choice.getId() + "]", "Pick at most 1.");
+    }
+
+    @Test
+    void aPickOfANotChosenBackgroundIsUnavailable() {
+        Background sage = persistBackground(null, "Sage");
+        Feature choice = persistBackgroundChoice(sage);
+        CharacterDraftDTO draft = valid();
+        draft.setPicks(List.of(pick(choice.getId(), List.of(), List.of(MASONS), List.of())));
+        assertSingle(draft, "CLASS", "picks[" + choice.getId() + "]", "This choice isn't available.");
+
+        draft.setBackground(backgroundDraft(null));
+        assertSingle(draft, "CLASS", "picks[" + choice.getId() + "]", "This choice isn't available.");
+    }
+
+    @Test
+    void aClosedChoiceOfTheDraftsBackgroundKeepsItsTab() {
+        Background sage = persistBackground(null, "Sage");
+        Feature later = persistChoice(sage, "Later", 9, SelectionType.PROFICIENCY);
+        later.setProficiencyCategory(ProficiencyCategory.TOOL);
+        CharacterDraftDTO draft = withBackground(backgroundDraft(sage.getId()));
+        draft.setPicks(List.of(pick(later.getId(), List.of(), List.of(MASONS), List.of())));
+        assertSingle(draft, "BACKGROUND", "picks[" + later.getId() + "]", "This choice isn't available.");
+    }
+
+    // P8: an older client sends the linked background's picks back without a background.
+    @Test
+    void theStoredLinkOpensItsChoicesWhenTheBackgroundIsAbsent() {
+        Background sage = persistBackground(null, "Sage");
+        Feature choice = persistBackgroundChoice(sage);
+        CharacterDraftDTO draft = valid();
+        draft.setPicks(List.of(pick(choice.getId(), List.of(), List.of(MASONS), List.of())));
+
+        assertThat(validateStored(draft, false, sage)).isEmpty();
+    }
+
+    // The draft's background replaces the stored link for the picks.
+    @Test
+    void aSwitchClosesTheOldBackgroundsChoices() {
+        Background sage = persistBackground(null, "Sage");
+        Feature choice = persistBackgroundChoice(sage);
+        CharacterDraftDTO draft = withBackground(backgroundDraft(null));
+        draft.setPicks(List.of(pick(choice.getId(), List.of(), List.of(MASONS), List.of())));
+
+        assertThat(validateStored(draft, false, sage)).extracting(DraftFieldErrorDTO::getMessage)
+                .containsExactly("This choice isn't available.");
+    }
+
+    // A proficiency the background gives through a replacement is a proficiency.
+    @Test
+    void expertiseAcceptsAReplacementSkill() {
+        persistAcolyte();
+        Feature expertise = persistChoice(fighter, "Expertise", 1, SelectionType.PROFICIENCY);
+        expertise.setProficiencyCategory(ProficiencyCategory.SKILL);
+        expertise.setProficiencyLevel(ProficencyLevel.EXPERTISE);
+        expertise.setRequiresProficiency(true);
+        CharacterDraftDTO draft = withBackground(backgroundDraft(acolyte.getId(),
+                skillSwap(insight.getId(), arcanaSkill.getId())));
+        draft.setPicks(List.of(pick(expertise.getId(), List.of(), List.of(), List.of(arcanaSkill.getId()))));
+
+        assertThat(validate(draft)).isEmpty();
     }
 }

@@ -40,6 +40,7 @@ import {
   type ScoreIncrease,
   type SpellIndex,
 } from "./picks";
+import { replacementToolValues, trimBackground } from "./backgrounds";
 import { draftSpellBlocks, trimClassSpells, type SpellContext } from "./classSpells";
 import { derivedScores } from "./scorePreview";
 import { spellsById } from "./spells";
@@ -95,7 +96,7 @@ export function activeFeats(draft: CharacterDraft, catalog: CharacterCatalog): F
 // B2b (CharacterChoices.grantsSkillProficiency): a PROFICIENCY choice with a
 // SKILL category (either of two) whose picks grant the proficiency itself;
 // not an Expertise choice that requires proficiency.
-function grantsSkillProficiency(selection: FeatureDTO): boolean {
+export function grantsSkillProficiency(selection: FeatureDTO): boolean {
   return currentType(selection) === "PROFICIENCY"
     && (selection.proficiencyCategory === "SKILL" || selection.secondProficiencyCategory === "SKILL")
     && !requiresProficiency(selection);
@@ -119,7 +120,7 @@ export function featSkillPickIds(draft: CharacterDraft, catalog: CharacterCatalo
 // ---- a feat's parts (FeatFeatures) -----------------------------------------
 
 // D8: the one pick-count row's picks; 0 for anything that isn't a Selection.
-function picksNeeded(selection: FeatureDTO): number {
+export function picksNeeded(selection: FeatureDTO): number {
   return selection.pickCounts?.[0]?.picks ?? 0;
 }
 
@@ -171,7 +172,7 @@ function collectDraft(selection: FeatureDTO, picks: PickDraft[], result: Feature
 
 // D18: the feat's GRANTED parts plus every picked option of a Selection, in
 // tree order.
-function grantedFeatures(feat: CatalogFeat, entry: FeatDraft): FeatureDTO[] {
+export function grantedFeatures(feat: CatalogFeat, entry: FeatDraft): FeatureDTO[] {
   const picked = new Set((entry.picks ?? []).flatMap((pick) => pick?.optionIds ?? []));
   const result: FeatureDTO[] = [];
   for (const part of feat.features ?? []) {
@@ -272,7 +273,8 @@ function met(state: PrerequisiteState, p: FeatPrerequisiteDTO): boolean {
 
 // The stored sets, the PROFICIENCY grants of the sources' active features
 // (firstClassOnly respected), the value picks of the open choices, and the
-// grants and value picks of the other active feats.
+// grants and value picks of the other active feats, and the tools the draft's
+// background replacements give.
 function proficiencies(
   draft: CharacterDraft,
   catalog: CharacterCatalog,
@@ -290,6 +292,8 @@ function proficiencies(
     for (const feature of activeFeatures(source, picks)) addGrants(feature, source.firstClass, sets);
   }
   for (const choice of openChoices(draft, catalog)) addValuePicks(choice.feature, picks, sets);
+  // C2 P4: a replacement tool counts while the background is linked.
+  replacementToolValues(draft, catalog).forEach((tool) => sets.TOOL.add(tool));
   for (const other of others) {
     const feat = catalogFeat(catalog, other.featId);
     if (!feat) continue;
@@ -628,12 +632,16 @@ export function trimDraft(
   context: FeatContext,
   spells?: CatalogSpell[] | null,
   spellContext?: SpellContext,
+  labels?: ProficiencyLabelsDTO | null,
 ): { draft: CharacterDraft; notices: string[] } {
   const picks = trimPicks(draft, catalog, spells);
   const withPicks = picks.picks === draft.picks ? draft : { ...draft, picks: picks.picks };
   const feats = trimFeats(withPicks, catalog, context, spells);
-  const result = feats.feats === withPicks.feats ? withPicks : { ...withPicks, feats: feats.feats };
-  const notices = [...picks.notices, ...feats.notices];
+  const withFeats = feats.feats === withPicks.feats ? withPicks : { ...withPicks, feats: feats.feats };
+  // C2 P4: the background's replacements read the final picks and feats.
+  const background = trimBackground(withFeats, catalog, labels ?? null);
+  const result = background.draft;
+  const notices = [...picks.notices, ...feats.notices, ...background.notices];
   if (!spellContext) return { draft: result, notices };
   const blocks = draftSpellBlocks(result, catalog, spellContext, context);
   const chosen = trimClassSpells(result, blocks, spellsById(spells), spellContext.baseline, catalog);

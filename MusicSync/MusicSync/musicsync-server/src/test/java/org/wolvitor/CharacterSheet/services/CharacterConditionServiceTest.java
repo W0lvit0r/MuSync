@@ -320,6 +320,32 @@ class CharacterConditionServiceTest {
         verify(characterClassEntryRepository, never()).findPassivesWithConditionEffectsByFeatureIds(any());
     }
 
+    // Part C2: a background's part grants its condition, under the
+    // background's name.
+    @Test
+    void aBackgroundsActionsAndConditionsReachTheSheet() {
+        Character character = givenCampaignAndCharacter();
+        when(characterClassEntryRepository.findLinkedEntriesWithConditionEffects(CHARACTER_ID)).thenReturn(List.of());
+        when(characterFeatRepository.findWithFeatByCharacterId(CHARACTER_ID)).thenReturn(List.of());
+        Feature part = feature(71L, "Haunted", 1, passive(710L, "Haunted",
+                conditionEffect(Conditions.FRIGHTENED, ConditionEffectMode.APPLY)));
+        part.setKind(FeatureKind.GRANTED);
+        org.wolvitor.Classes.entities.Background haunted = new org.wolvitor.Classes.entities.Background();
+        haunted.setName("Haunted One");
+        haunted.getFeatures().add(part);
+        character.setLinkedBackground(haunted);
+        when(characterClassEntryRepository.findPassivesWithConditionEffectsByFeatureIds(any()))
+                .thenReturn(part.getPassives());
+
+        List<CharacterConditionDTO> rows = body(
+                service().listCharacterConditions(CAMPAIGN_ID, OWNER_ID, CHARACTER_ID));
+
+        CharacterConditionDTO frightened = row(rows, Conditions.FRIGHTENED);
+        assertThat(frightened.isApplied()).isTrue();
+        assertThat(frightened.getSourceFeatureId()).isEqualTo(71L);
+        assertThat(frightened.getSourceClassName()).isEqualTo("Haunted One");
+    }
+
     // B2b F4, the positive side: Fighter 4 picked the ASI's "Feat" option, so
     // the feat on its FEAT choice grants its condition. No species: the level
     // sum is never queried.

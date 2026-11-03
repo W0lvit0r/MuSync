@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { scorePreviews } from "./scorePreview";
 import {
+  BACKGROUNDS, buildBackgroundCatalog, buildCatalogBackground,
   buildFeatCatalog, buildFeatDraft, buildFeature, buildPick, buildPickCatalog, buildScoreBonuses, buildValidDraft,
   FEAT_PARTS, FEATS, FEATURES, HALF_ELF,
 } from "@/test/characterEditorFixtures";
@@ -201,6 +202,24 @@ describe("scorePreviews", () => {
     const previews = scorePreviews(draft, catalog, [], []);
 
     expect(previews.CON).toEqual({ base: null, parts: [], total: null, capped: false });
+  });
+
+  // C2: the draft's background is a source like the species.
+  it("abilityBreakdownSeesBackgroundGrants", () => {
+    const withBackground = buildBackgroundCatalog();
+    withBackground.backgrounds.push(buildCatalogBackground({
+      id: BACKGROUNDS.sage,
+      name: "Scout",
+      features: [buildFeature({ id: 770, name: "Trail Hardened", passives: [buildScoreBonuses(7, { STRENGTH: 1 })] })],
+    }));
+    const draft = buildValidDraft({
+      background: { backgroundId: BACKGROUNDS.sage, replacements: [], equipmentItemIds: [] },
+    });
+
+    expect(scorePreviews(draft, withBackground, [], []).STR).toEqual({
+      base: 10, parts: [{ label: "Scout", amount: 1 }], total: 11, capped: false,
+    });
+    expect(scorePreviews(buildValidDraft(), withBackground, [], []).STR.parts).toEqual([]);
   });
 
   it("noIncreasesNoParts", () => {

@@ -2,9 +2,11 @@ package org.wolvitor.CharacterSheet.utils;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import org.wolvitor.CharacterSheet.derived.ActiveFeatureResolver;
 import org.wolvitor.CharacterSheet.derived.CharacterChoices;
 import org.wolvitor.CharacterSheet.derived.Derived;
 import org.wolvitor.CharacterSheet.derived.DerivedSheet;
+import org.wolvitor.CharacterSheet.derived.PickIndex;
 import org.wolvitor.CharacterSheet.derived.SheetCalculator;
 import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.entities.CharacterSkill;
@@ -13,6 +15,7 @@ import org.wolvitor.CharacterSheet.entities.SpellClass;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.Species;
 import org.wolvitor.Modifications.entities.Modification;
+import org.wolvitor.dtos.CharacterSheet.BackgroundFeatureDTO;
 import org.wolvitor.dtos.CharacterSheet.CalculatedValueDTO;
 import org.wolvitor.dtos.CharacterSheet.CharacterDTO;
 import org.wolvitor.dtos.CharacterSheet.CharacterSkillDTO;
@@ -54,6 +57,7 @@ public class CharacterDtoAssembler {
         dto.setCreatureType(linkedSpecies == null ? null : linkedSpecies.getCreatureType());
         dto.setSpeciesSpellcastingAbility(entity.getSpeciesSpellcastingAbility());
         dto.setBackground(entity.getBackground());
+        dto.setBackgroundFeatures(backgroundFeatures(entity));
         dto.setGender(entity.getGender());
         dto.setAge(entity.getAge());
         dto.setSize(sheet.size());
@@ -141,6 +145,20 @@ public class CharacterDtoAssembler {
         dto.setManualReviewReason(entity.getManualReviewReason());
 
         return dto;
+    }
+
+    // Part C2: without a link neither the background nor the picks are read.
+    private static List<BackgroundFeatureDTO> backgroundFeatures(Character entity) {
+        if (entity.getLinkedBackground() == null) {
+            return List.of();
+        }
+        return ActiveFeatureResolver.backgroundFeatures(entity.getLinkedBackground(), PickIndex.of(entity.getPicks()))
+                .map(feature -> {
+                    BackgroundFeatureDTO dto = new BackgroundFeatureDTO();
+                    dto.setName(feature.getName());
+                    dto.setDescription(feature.getDescription());
+                    return dto;
+                }).toList();
     }
 
     // A null Derived (value not derivable) stays a null field.

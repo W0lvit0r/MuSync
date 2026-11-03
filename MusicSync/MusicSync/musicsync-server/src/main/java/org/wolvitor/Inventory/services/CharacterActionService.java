@@ -14,6 +14,7 @@ import org.wolvitor.CharacterSheet.repos.CharacterClassEntryRepository;
 import org.wolvitor.CharacterSheet.repos.CharacterFeatRepository;
 import org.wolvitor.CharacterSheet.repos.CharacterUseStateRepository;
 import org.wolvitor.Classes.entities.Action;
+import org.wolvitor.Classes.entities.Background;
 import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.entities.Species;
 import org.wolvitor.Classes.services.AbilityDtoMapper;
@@ -110,9 +111,10 @@ public class CharacterActionService {
         IntSupplier totalLevel = SpeciesFeatures.memoizedTotalLevel(
                 () -> characterClassEntryRepository.sumLevelsByCharacterId(characterId));
         Stream<CharacterActionDTO> speciesRows = speciesRowsFor(access.character(), totalLevel, picks);
+        Stream<CharacterActionDTO> backgroundRows = backgroundRowsFor(access.character(), picks);
         Stream<CharacterActionDTO> featRows = featRowsFor(access.character(), linkedEntries, totalLevel, picks);
-        List<CharacterActionDTO> actions = Stream.concat(
-                Stream.concat(Stream.concat(itemRows, featureRows), speciesRows), featRows).toList();
+        List<CharacterActionDTO> actions = Stream.concat(Stream.concat(
+                Stream.concat(Stream.concat(itemRows, featureRows), speciesRows), backgroundRows), featRows).toList();
         applyFeatureUsed(actions, characterId);
         return ResponseEntity.ok(actions);
     }
@@ -159,6 +161,31 @@ public class CharacterActionService {
         applyUses(dto, feature);
         dto.setClassName(species.getName());
         dto.setSpeciesId(species.getId());
+        dto.setAction(AbilityDtoMapper.toDto(action));
+        return dto;
+    }
+
+    // Part C2: the linked background's granted parts and picked options, as a
+    // species' rows; the row names the background.
+    private static Stream<CharacterActionDTO> backgroundRowsFor(Character character, PickIndex picks) {
+        Background background = character.getLinkedBackground();
+        if (background == null) {
+            return Stream.empty();
+        }
+        return ActiveFeatureResolver.backgroundFeatures(background, picks)
+                .sorted(FEATURE_ORDER)
+                .flatMap(feature -> feature.getActions().stream()
+                        .sorted(Comparator.comparing(Action::getId, Comparator.nullsLast(Comparator.naturalOrder())))
+                        .map(action -> backgroundRow(background, feature, action)));
+    }
+
+    private static CharacterActionDTO backgroundRow(Background background, Feature feature, Action action) {
+        CharacterActionDTO dto = new CharacterActionDTO();
+        dto.setSourceType(ActionSourceType.FEATURE);
+        dto.setFeatureId(feature.getId());
+        dto.setFeatureName(feature.getName());
+        applyUses(dto, feature);
+        dto.setClassName(background.getName());
         dto.setAction(AbilityDtoMapper.toDto(action));
         return dto;
     }

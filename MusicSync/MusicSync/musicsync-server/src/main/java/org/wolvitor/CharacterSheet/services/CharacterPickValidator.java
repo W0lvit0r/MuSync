@@ -30,6 +30,7 @@ public class CharacterPickValidator {
 
     private static final String CLASS = "CLASS";
     private static final String SPECIES = "SPECIES";
+    private static final String BACKGROUND = "BACKGROUND";
 
     private final SkillDefinitionRepository skillDefinitionRepository;
     private final SpellChoiceRules spellChoiceRules;
@@ -40,6 +41,14 @@ public class CharacterPickValidator {
     public List<DraftFieldErrorDTO> validate(Long campaignId, List<CharacterChoices.Source> sources,
                                              List<Feature> speciesFeatures, List<PickDraftDTO> drafts,
                                              Set<Long> proficientBaseline) {
+        return validate(campaignId, sources, speciesFeatures, List.of(), drafts, proficientBaseline);
+    }
+
+    // Part C2: backgroundFeatures, of the draft's background, only decide the
+    // tab of a pick on a choice that isn't open, as speciesFeatures do.
+    public List<DraftFieldErrorDTO> validate(Long campaignId, List<CharacterChoices.Source> sources,
+                                             List<Feature> speciesFeatures, List<Feature> backgroundFeatures,
+                                             List<PickDraftDTO> drafts, Set<Long> proficientBaseline) {
         PickIndex picks = PickIndex.ofDraft(drafts);
         Map<Long, CharacterChoices.OpenChoice> open = new LinkedHashMap<>();
         CharacterChoices.open(sources, picks).forEach(choice -> open.putIfAbsent(choice.selection().getId(), choice));
@@ -48,6 +57,8 @@ public class CharacterPickValidator {
                 .map(SkillDefinition::getId).collect(Collectors.toSet());
         Set<Long> speciesFeatureIds = new HashSet<>();
         collectIds(speciesFeatures, speciesFeatureIds);
+        Set<Long> backgroundFeatureIds = new HashSet<>();
+        collectIds(backgroundFeatures, backgroundFeatureIds);
         Set<Long> granted = CharacterChoices.grantedSkillIds(sources, picks);
         PickRules.SpellCheck spells = spellChoiceRules.check(campaignId, PickRules.spellIds(drafts));
 
@@ -58,8 +69,13 @@ public class CharacterPickValidator {
             }
             CharacterChoices.OpenChoice choice = open.get(featureId);
             String tab = choice == null
-                    ? (speciesFeatureIds.contains(featureId) ? SPECIES : CLASS)
-                    : (choice.source().owner() == CharacterChoices.Owner.SPECIES ? SPECIES : CLASS);
+                    ? (speciesFeatureIds.contains(featureId) ? SPECIES
+                            : backgroundFeatureIds.contains(featureId) ? BACKGROUND : CLASS)
+                    : switch (choice.source().owner()) {
+                        case SPECIES -> SPECIES;
+                        case BACKGROUND -> BACKGROUND;
+                        case CLASS -> CLASS;
+                    };
             String message = choice == null ? PickRules.UNAVAILABLE
                     : PickRules.problem(choice.selection(), choice.allowed(), picks, standardSkills,
                             () -> proficient(featureId, open, picks, proficientBaseline, granted), spells);

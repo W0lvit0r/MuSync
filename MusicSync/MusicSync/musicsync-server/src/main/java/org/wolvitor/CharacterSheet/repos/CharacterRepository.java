@@ -22,4 +22,6 @@ public interface CharacterRepository extends JpaRepository<Character, Long> {
     Optional<Character> findByIdForUpdate(@Param("id") Long id);
 
     long countByLinkedSpecies_Id(Long speciesId);
+
+    long countByLinkedBackground_Id(Long backgroundId);
 }

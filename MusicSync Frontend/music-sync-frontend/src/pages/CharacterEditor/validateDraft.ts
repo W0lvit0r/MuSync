@@ -8,6 +8,7 @@ import type {
   DraftFieldError,
   DraftTab,
 } from "@/types/CharacterEditorTypes";
+import { backgroundErrors } from "./backgrounds";
 import { validatePicks } from "./picks";
 import { validateFeats, type FeatContext } from "./feats";
 import { classSpellErrors, draftSpellBlocks, NO_SPELL_CONTEXT, type SpellContext } from "./classSpells";
@@ -20,8 +21,8 @@ import { spellsById } from "./spells";
 // (CharacterFeatValidator) in feats.ts, the rules of a class's chosen spells
 // (ClassSpellDraftRules) in classSpells.ts.
 
-export const TAB_ORDER: Exclude<DraftTab, "BACKGROUND">[] = [
-  "GENERAL", "CLASS", "SPECIES", "ABILITIES", "FEATS", "SPELLS",
+export const TAB_ORDER: DraftTab[] = [
+  "GENERAL", "CLASS", "SPECIES", "ABILITIES", "FEATS", "SPELLS", "BACKGROUND",
 ];
 
 export const ABILITIES: Ability[] = ["STR", "DEX", "CON", "INT", "WIS", "CHA"];
@@ -50,6 +51,7 @@ export function emptyDraft(): CharacterDraft {
     size: null,
     picks: [],
     feats: [],
+    background: null,
   };
 }
 
@@ -75,6 +77,9 @@ const NEW_CHARACTER: FeatContext = {
 // spell list a spell pick is checked against, when it is loaded.
 // spellContext (B3b): the stored character's chosen spells per class and
 // what else the spell rules read from it; omitted when creating.
+// originalBackgroundId (C2): the stored character's linked background, null
+// or omitted when creating; the equipment is checked only when the
+// background changes, on a character that is not imported (featContext).
 export function validateDraft(
   draft: CharacterDraft,
   catalog: CharacterCatalog,
@@ -84,6 +89,7 @@ export function validateDraft(
   featContext?: FeatContext,
   spells?: CatalogSpell[] | null,
   spellContext?: SpellContext,
+  originalBackgroundId?: number | null,
 ): DraftFieldError[] {
   const errors: DraftFieldError[] = [];
   validateGeneral(draft, errors);
@@ -93,9 +99,16 @@ export function validateDraft(
   const classesValid = !errors.some((e) => e.tab === "CLASS");
   validateSpecies(draft, catalog, errors);
   validateAbilities(draft, originalAbilities ?? null, errors);
+  // C2: the background's id, equipment and replacements; the replacements
+  // wait for a valid class and species.
+  const classAndSpeciesValid = !errors.some((e) => e.tab === "CLASS" || e.tab === "SPECIES");
+  const background = backgroundErrors(draft, catalog, originalBackgroundId ?? null,
+    featContext?.imported ?? false, classAndSpeciesValid, labels ?? null);
+  errors.push(...background);
   // P6/P7: picks and feats are checked only when sent and only once the
-  // sources are valid; feat errors come after the pick errors.
-  const sourcesValid = !errors.some((e) => e.tab === "CLASS" || e.tab === "SPECIES");
+  // sources (an unknown background among them) are valid; feat errors come
+  // after the pick errors.
+  const sourcesValid = classAndSpeciesValid && !background.some((e) => e.field === "background.backgroundId");
   if (draft.picks != null && sourcesValid) {
     errors.push(...validatePicks(draft, catalog, proficientBaseline ?? [], labels, spells));
   }
@@ -137,6 +150,15 @@ function checkLength(field: string, value: string | null | undefined, errors: Dr
   if (value != null && value.length > MAX_TEXT) {
     errors.push({ tab: "GENERAL", field, message: "Max 255 characters." });
   }
+}
+
+// The gate the server puts before the background's replacements: no CLASS or
+// SPECIES error.
+export function classesAndSpeciesValid(draft: CharacterDraft, catalog: CharacterCatalog): boolean {
+  const errors: DraftFieldError[] = [];
+  validateClasses(draft, catalog, errors);
+  validateSpecies(draft, catalog, errors);
+  return errors.length === 0;
 }
 
 function isValidLevel(level: number | null | undefined): level is number {

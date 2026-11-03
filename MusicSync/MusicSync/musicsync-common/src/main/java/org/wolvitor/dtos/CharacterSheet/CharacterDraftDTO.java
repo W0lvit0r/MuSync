@@ -38,4 +38,7 @@ public class CharacterDraftDTO {
     // abilities. Absent = false, a client built before them: the stored picks
     // of those kinds are not removed because the draft does not name them.
     private boolean spellPicks;
+    // Part C2 P1: null leaves the link, the text, the replacements and the
+    // items alone (older clients); a backgroundId of null means no background.
+    private BackgroundDraftDTO background;
 }

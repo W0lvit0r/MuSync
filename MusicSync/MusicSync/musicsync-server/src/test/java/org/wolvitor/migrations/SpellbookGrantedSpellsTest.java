@@ -18,6 +18,7 @@ import org.wolvitor.CharacterSheet.services.SpellBudgetCalculator;
 import org.wolvitor.CharacterSheet.services.SpellSlotCalculator;
 import org.wolvitor.CharacterSheet.services.SpellbookAssembler;
 import org.wolvitor.CharacterSheet.services.SpellcastingCalculator;
+import org.wolvitor.Classes.entities.Background;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.Feat;
 import org.wolvitor.Classes.entities.Feature;
@@ -244,6 +245,31 @@ class SpellbookGrantedSpellsTest extends PostgresMigrationTestBase {
         assertThat(row.getUsed()).isEqualTo(1);
         // I1a: a feature-sourced row carries its owning Feature's id.
         assertThat(row.getFeatureId()).isEqualTo(speciesFeature.getId());
+    }
+
+    // --- Part C2: a background part's spell effect --------------------------
+
+    @Test
+    void spellEffectOnABackgroundPartIsGranted() {
+        Character pc = character("Background Caster");
+        Background sage = new Background();
+        sage.setName("Sage");
+        entityManager.persist(sage);
+        SpellEffect effect = limitedEffect(spell("Background Spell", 1), 2, RegainAt.LONG_REST);
+        Feature part = featureWithSpellEffect(1, "Background Part", "Background Passive", effect,
+                f -> f.setBackground(sage));
+        pc.setLinkedBackground(sage);
+        entityManager.persist(pc);
+        flushAndClear();
+
+        SpellbookDTO book = spellbookAssembler.assemble(entityManager.find(Character.class, pc.getId()), dm);
+
+        assertThat(book.getGranted()).hasSize(1);
+        GrantedSpellDTO row = grantedRowFor(book, "Background Spell");
+        assertThat(row.getSourceName()).isEqualTo("Sage");
+        assertThat(row.getFeatureName()).isEqualTo("Background Part");
+        assertThat(row.getFeatureId()).isEqualTo(part.getId());
+        assertThat(row.getMaxUses()).isEqualTo(2);
     }
 
     // --- scenario 3: feat effect, characterFeatId + per-copy used ---------

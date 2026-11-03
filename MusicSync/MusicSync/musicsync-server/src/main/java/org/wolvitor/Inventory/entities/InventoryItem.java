@@ -58,6 +58,12 @@ public class InventoryItem {
     // an item's attunability can't change while any inventory holds it.
     private boolean stackable = true;
 
+    // Part C2: granted by the character's background. Such a row never takes
+    // part in stacking (V44 keeps it out of the one-stack index), so its
+    // quantity is exactly what is left and a switch removes only it.
+    @Column(name = "from_background", nullable = false)
+    private boolean fromBackground;
+
     // Hand-written instead of @AllArgsConstructor: keeps the 5-arg shape
     // existing callers use. Character entries set characterId via its setter.
     public InventoryItem(Long id, Long campaignId, Long userId, CatalogItem catalogItem, Integer quantity) {

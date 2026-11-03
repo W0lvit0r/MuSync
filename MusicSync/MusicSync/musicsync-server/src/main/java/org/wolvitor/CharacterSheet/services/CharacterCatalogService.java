@@ -11,12 +11,16 @@ import org.wolvitor.Spells.services.SpellManagementService;
 import org.wolvitor.dtos.CharacterSheet.CatalogSpellLimitDTO;
 import org.wolvitor.enums.PreparedFormula;
 import org.wolvitor.CharacterSheet.repos.SkillDefinitionRepository;
+import org.wolvitor.Classes.entities.Background;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.Feat;
 import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.entities.Species;
 import org.wolvitor.Classes.entities.Subclass;
 import org.wolvitor.Classes.repos.CharacterClassRepository;
+import org.wolvitor.Classes.services.BackgroundCatalog;
+import org.wolvitor.dtos.Backgrounds.BackgroundItemDTO;
+import org.wolvitor.dtos.CharacterSheet.CatalogBackgroundDTO;
 import org.wolvitor.Classes.services.FeatCatalog;
 import org.wolvitor.Classes.services.FeatService;
 import org.wolvitor.Classes.services.FeatureDtoMapper;
@@ -61,6 +65,7 @@ public class CharacterCatalogService {
     private final SpeciesCatalog speciesCatalog;
     private final SkillDefinitionRepository skillDefinitionRepository;
     private final FeatCatalog featCatalog;
+    private final BackgroundCatalog backgroundCatalog;
     private final SpellRepository spellRepository;
     private final ClassSpellLists classSpellLists;
     private final ClassSpellBudgetRepository classSpellBudgetRepository;
@@ -102,6 +107,7 @@ public class CharacterCatalogService {
                 .map(def -> new CatalogSkillDTO(def.getId(), def.getName()))
                 .toList());
         dto.setFeats(featCatalog.visible(campaignId).stream().map(CharacterCatalogService::toDto).toList());
+        dto.setBackgrounds(backgroundCatalog.visible(campaignId).stream().map(CharacterCatalogService::toDto).toList());
         return ResponseEntity.ok(dto);
     }
 
@@ -168,6 +174,29 @@ public class CharacterCatalogService {
         dto.setRepeatable(feat.isRepeatable());
         dto.setPrerequisites(feat.getPrerequisites().stream().map(FeatService::prerequisiteDto).toList());
         dto.setFeatures(feat.getFeatures().stream().map(FeatureDtoMapper::toDto).toList());
+        return dto;
+    }
+
+    private static CatalogBackgroundDTO toDto(Background background) {
+        CatalogBackgroundDTO dto = new CatalogBackgroundDTO();
+        dto.setId(background.getId());
+        dto.setName(background.getName());
+        dto.setHomebrew(!background.isGlobal());
+        dto.setDescription(background.getDescription());
+        dto.setGold(background.getGold());
+        dto.setFeatures(features(background.getFeatures()));
+        dto.setEquipment(background.getEquipment().stream().map(row -> {
+            CatalogBackgroundDTO.EquipmentRow rowDto = new CatalogBackgroundDTO.EquipmentRow();
+            rowDto.setQuantity(row.getQuantity());
+            rowDto.setLabel(row.getLabel());
+            rowDto.setItems(row.getItems().stream().map(item -> {
+                BackgroundItemDTO itemDto = new BackgroundItemDTO();
+                itemDto.setId(item.getId());
+                itemDto.setName(item.getName());
+                return itemDto;
+            }).toList());
+            return rowDto;
+        }).toList());
         return dto;
     }
 

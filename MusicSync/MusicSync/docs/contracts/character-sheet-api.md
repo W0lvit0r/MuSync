@@ -83,6 +83,7 @@ six fields in this project's history:
   "name": "Gordon Tumbleweed",
   "species": "Lightfoot Halfling",
   "background": "Sailor",
+  "backgroundFeatures": [ { "name": "Shelter of the Faithful", "description": "..." } ],
   "gender": "Female",
   "age": "34",
   "size": "SMALL",
@@ -675,6 +676,22 @@ Rules:
   - `spellcastingAbility` is the definition's own (class or subclass); a
     character's imported spellcasting row is not applied here.
 
+- `backgrounds` (Part C2): the backgrounds the campaign can see, globals then
+  its homebrew, each in id order; another campaign's are absent.
+
+  ```json
+  { "id": 2, "name": "Acolyte", "homebrew": false, "description": "...", "gold": 15,
+    "features": [ { "id": 40, "name": "Shelter of the Faithful", "level": 1, "kind": "GRANTED" } ],
+    "equipment": [
+      { "quantity": 1, "label": null, "items": [ { "id": 7, "name": "Prayer book" } ] },
+      { "quantity": 1, "label": "a gaming set", "items": [ { "id": 8, "name": "Dice" }, { "id": 9, "name": "Cards" } ] }
+    ] }
+  ```
+
+  `features` are mapped as a class's. `equipment` is in row order, the order of
+  a draft's `background.equipmentItemIds`; one item is fixed, several are a
+  choice of one. A row has no id (it is not stable).
+
 ### 5a-2. Spell list for the editor (B3a)
 
 ```
@@ -743,10 +760,36 @@ Request body (`CharacterDraftDTO`):
     { "id": null, "featId": 3, "choiceFeatureId": 60,
       "picks": [ { "featureId": 61, "optionIds": [], "values": [], "skillIds": [], "abilities": ["CON"] } ] }
   ],
-  "spellPicks": true
+  "spellPicks": true,
+  "background": {
+    "backgroundId": 2,
+    "replacements": [
+      { "replacedSkillId": 1, "replacedTool": null, "replacementSkillId": 5, "replacementTool": null },
+      { "replacedSkillId": null, "replacedTool": "SMITHS_TOOLS", "replacementSkillId": null, "replacementTool": "MASONS_TOOLS" }
+    ],
+    "equipmentItemIds": [7, null]
+  }
 }
 ```
 
+- `background` (Part C2): **absent or `null`** leaves the link, the background
+  text, the replacements and the items alone (older clients); the stored link's
+  choices stay open for `picks`. Present with `backgroundId: null` means no
+  background. See "Background validation" below.
+  - Saving: picking sets the `background` text to the background's name;
+    `backgroundId: null` clears the text only if a background was linked (a
+    character never linked keeps its PDF text). `replacements` replace the stored
+    ones and go with the link. On a switch or a clear the old background's picks
+    go too, even with `picks: null`. With `background` absent, stored picks of the
+    linked background that `picks` does not name stay.
+  - Items and gold: only on the save that sets or changes the background, and
+    only on a character that was not imported. What is left of the old
+    background's inventory rows is removed; all coins stay; the new background's
+    items and gold are added. A fixed row (one item) is always granted, whatever
+    its `equipmentItemIds` entry says; a choice row with `null` grants nothing. An
+    attunable item gets one entry per copy. Inventory entries a background granted
+    never stack with others: the player's own stack of that item is a second entry
+    and is never removed. Moved to the party, they become ordinary party items.
 - `spellPicks` (B3a, boolean, **absent = `false`**): the client knows spell
   picks -- it sends `spellIds` and the spellcasting ability picked among
   several, on the character's own `picks` and on each feat's. Every current
@@ -850,9 +893,9 @@ Responses:
 ```
 
   `tab` is one of `GENERAL`, `CLASS`, `SPECIES`, `ABILITIES`, `FEATS`,
-  `SPELLS`. Pick errors are described under "Pick validation" below, feat
-  errors under "Feat validation", errors of the chosen spells under "Spell
-  validation". General text
+  `SPELLS`, `BACKGROUND`. Pick errors are described under "Pick validation"
+  below, feat errors under "Feat validation", errors of the chosen spells under
+  "Spell validation", background errors under "Background validation". General text
   fields (name, age, faith, hair, skin, eyes, height, weight, gender) are
   limited to 255 characters (`Max 255 characters.`); a missing class entry
   in the list is reported as `Unknown class.`.
@@ -896,9 +939,26 @@ derived values). Only the character's owner or the campaign's DM.
   "unlinkedClassLevels": 3,
   "manualScoreBonuses": { "STR": 2 },
   "spellcastingAbilities": { "4": "INT" },
-  "spellsChosenElsewhere": { "87": "", "140": "Artificer" }
+  "spellsChosenElsewhere": { "87": "", "140": "Artificer" },
+  "background": {
+    "backgroundId": 2,
+    "replacements": [ { "replacedSkillId": 1, "replacedTool": null, "replacementSkillId": 5, "replacementTool": null } ],
+    "equipmentItemIds": []
+  },
+  "backgroundText": "Sailor"
 }
 ```
+
+- `backgroundText` (Part C2) is the stored background text: the PDF's, or the
+  linked background's name. Read-only in the editor; shown while nothing is
+  linked.
+- `proficientSkillIds` does not include replacement skills: they count only
+  while the background is linked, so the client adds `background.replacements`.
+- `background` (Part C2) is the linked background and its replacements;
+  `backgroundId` is `null` and `replacements` `[]` without a link (a background
+  only read from a PDF is text). `equipmentItemIds` is always `[]`: the choices
+  are made once, on the Finish that grants the items. The client computes the
+  duplicates from the draft.
 
 - `classes[].spellIds` (B3b) are the entry's **stored chosen spells**: the
   character's spell rows that are switched on (`prepared`) and belong to the
@@ -1050,9 +1110,11 @@ returns the derived sheet
 Runs only when `picks` is sent, and only when the draft has no `CLASS` or
 `SPECIES` errors (P7); pick errors come last in `fieldErrors`. One error per
 choice (P8: the first failing rule below). `field` is `picks[<featureId>]`;
-`tab` is `CLASS` for a class or subclass choice and `SPECIES` for a species
-choice (a pick on a choice that is not open takes the tab of the tree that
-owns the feature, `CLASS` if unknown).
+`tab` is `CLASS` for a class or subclass choice, `SPECIES` for a species choice
+and `BACKGROUND` for a choice of the draft's background (absent `background`:
+the stored link's). A pick on a choice that is not open takes the tab of the
+tree that owns the feature among the draft's species and background, `CLASS` if
+unknown; so a pick of a background that is not chosen is `CLASS`.
 
 | Order | Rule | Message |
 |---|---|---|
@@ -1084,6 +1146,35 @@ plus the campaign's DM spell lists). A choice without a class takes any spell
 of the level. The same rule holds for class, subclass, species and feat
 choices; the client mirrors it with the `classIds` of the spell list (5a-2).
 Picked spells never count against a class's spell budgets.
+
+### Background validation (create and update, Part C2)
+
+Runs only when `background` is sent; `tab` is `BACKGROUND`. An unknown id also
+holds back the pick and feat validation, as a bad class or species does. With
+`backgroundId: null` nothing else is read.
+
+| Field | Rule | Message |
+|---|---|---|
+| `background.backgroundId` | Not a global background or one of this campaign's | `Unknown background.` |
+| `background.replacements[<i>]` | Not exactly one replaced and one replacement of the same kind; a replacement that is not a standard skill or a tool; a replaced skill that is neither standard nor a duplicate; a replaced tool that is not a tool | `Unknown proficiency.` |
+| `background.replacements[<i>]` | The replaced one is not a duplicate, or an earlier row already replaced it | `This proficiency isn't a duplicate.` |
+| `background.replacements[<i>]` | The replacement is already held: another source below, a fixed grant of the background, or an earlier row's replacement | `You already have this proficiency.` |
+| `background.equipment` | `equipmentItemIds` does not have one entry per equipment row | `Not an allowed item.` |
+| `background.equipment[<i>]` | The entry is not `null` and not among that row's items | `Not an allowed item.` |
+
+Replacements wait for a draft without `CLASS` or `SPECIES` errors; one error per
+row, the first failing rule above. **A duplicate** is a skill or tool granted by
+a fixed proficiency effect of a background part (not one of its choices) that is
+also granted by the draft's class, subclass, species or feats (`feats: null`: the
+stored feats, `picks: null`: the stored picks), by a fixed effect or a pick of
+those. A skill counts at Full or Expertise; a pick of an Expertise choice that
+requires proficiency does not. Stored PDF proficiencies and the background's own
+choice picks never count, and languages are never duplicates.
+
+Equipment is checked only on the Finish that grants items: the background
+changes, on a character that was not imported. A `null` entry (none chosen) never
+blocks. A fixed row's entry is `null` or the row's own item; anything else,
+for a fixed or a choice row, is `Not an allowed item.`
 
 ### Feat validation (create and update, B2b)
 

@@ -5,6 +5,7 @@ import org.wolvitor.CharacterSheet.entities.CharacterFeat;
 import org.wolvitor.CharacterSheet.entities.CharacterPick;
 import org.wolvitor.CharacterSheet.entities.Class;
 import org.wolvitor.CharacterSheet.entities.SkillDefinition;
+import org.wolvitor.Classes.entities.Background;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.Feat;
 import org.wolvitor.Classes.entities.Feature;
@@ -83,7 +84,7 @@ class ActiveFeatureResolverTest {
         row.setFeat(feat);
 
         List<ActiveFeature> result = ActiveFeatureResolver.resolve(
-                List.of(entry(cleric(), subclass, 3, true)), species, List.of(row), PickIndex.EMPTY);
+                List.of(entry(cleric(), subclass, 3, true)), species, null, List.of(row), PickIndex.EMPTY);
 
         assertEquals(List.of("Cleric L1", "Sub L1", "Species L1", "Feat part"),
                 result.stream().map(a -> a.feature().getName()).toList());
@@ -91,6 +92,63 @@ class ActiveFeatureResolverTest {
                 result.stream().map(ActiveFeature::sourceName).toList());
         assertEquals(List.of(3, 3, 3, 3), result.stream().map(ActiveFeature::levelBasis).toList());
         assertEquals(List.of(true, true, false, false), result.stream().map(ActiveFeature::fromFirstClass).toList());
+    }
+
+    @Test
+    void aBackgroundsPartsFollowTheSpeciesAtTheTotalLevel() {
+        Species species = new Species();
+        species.setName("Elf");
+        species.setFeatures(new ArrayList<>(List.of(feature("Species L1", 1, FeatureKind.GRANTED))));
+        Background background = new Background();
+        background.setName("Acolyte");
+        background.getFeatures().add(feature("Shelter", 1, FeatureKind.GRANTED));
+        Feature unpicked = pickCount(choice("Unpicked", 40L, 1, SelectionType.OPTIONS), 1, 1);
+        background.getFeatures().add(unpicked);
+        Feat feat = new Feat();
+        feat.setName("Alert");
+        feat.setFeatures(new ArrayList<>(List.of(feature("Feat part", 1, FeatureKind.GRANTED))));
+        CharacterFeat row = new CharacterFeat();
+        row.setFeat(feat);
+
+        List<ActiveFeature> result = ActiveFeatureResolver.resolve(
+                List.of(entry(cleric(), null, 3, true)), species, background, List.of(row), PickIndex.EMPTY);
+
+        assertEquals(List.of("Cleric L1", "Species L1", "Shelter", "Feat part"), names(result));
+        ActiveFeature shelter = result.get(2);
+        assertEquals("Acolyte", shelter.sourceName());
+        assertEquals(3, shelter.levelBasis());
+        assertEquals(false, shelter.fromFirstClass());
+    }
+
+    @Test
+    void aBackgroundsPickedOptionIsActive() {
+        Background background = new Background();
+        background.setName("Acolyte");
+        Feature choice = pickCount(choice("Devotion", 40L, 1, SelectionType.OPTIONS), 1, 1);
+        Feature kept = option(choice, "Kept", 41L);
+        option(choice, "Other", 42L);
+        background.getFeatures().add(choice);
+
+        List<Feature> active = ActiveFeatureResolver.backgroundFeatures(background,
+                picks(optionPick(10L, choice, kept))).toList();
+
+        assertEquals(List.of(kept), active);
+        assertEquals(0, ActiveFeatureResolver.backgroundFeatures(null, PickIndex.EMPTY).count());
+    }
+
+    @Test
+    void aBackgroundsChoiceIsASourceAfterTheSpecies() {
+        Background background = new Background();
+        background.setName("Acolyte");
+        Species species = new Species();
+        species.setName("Elf");
+
+        List<CharacterChoices.Source> sources = CharacterChoices.sources(List.of(), species, background, 4);
+
+        assertEquals(List.of(CharacterChoices.Owner.SPECIES, CharacterChoices.Owner.BACKGROUND),
+                sources.stream().map(CharacterChoices.Source::owner).toList());
+        assertEquals(4, sources.get(1).levelBasis());
+        assertEquals(1, CharacterChoices.sources(List.of(), species, 4).size());
     }
 
     @Test
@@ -104,7 +162,7 @@ class ActiveFeatureResolverTest {
         Class unlinked = entry(null, null, 4, false);
         assertEquals(0, ActiveFeatureResolver.grantedClassFeatures(unlinked, PickIndex.EMPTY).count());
         assertEquals(4, ActiveFeatureResolver.totalLevel(List.of(unlinked)));
-        assertTrue(ActiveFeatureResolver.resolve(List.of(unlinked), null, List.of(), PickIndex.EMPTY).isEmpty());
+        assertTrue(ActiveFeatureResolver.resolve(List.of(unlinked), null, null, List.of(), PickIndex.EMPTY).isEmpty());
     }
 
     @Test
@@ -161,7 +219,7 @@ class ActiveFeatureResolverTest {
         option(style, "Dueling", 3L);
 
         List<ActiveFeature> result = ActiveFeatureResolver.resolve(
-                List.of(entry(classWith("Fighter", style), null, 1, true)), null, List.of(),
+                List.of(entry(classWith("Fighter", style), null, 1, true)), null, null, List.of(),
                 picks(optionPick(10L, style, defense)));
 
         assertEquals(1, result.size());
@@ -179,7 +237,7 @@ class ActiveFeatureResolverTest {
         CharacterClass fighter = classWith("Fighter", feature("Second Wind", 1, FeatureKind.GRANTED), style);
 
         List<ActiveFeature> result = ActiveFeatureResolver.resolve(
-                List.of(entry(fighter, null, 1, true)), null, List.of(), picks(optionPick(10L, style, defense)));
+                List.of(entry(fighter, null, 1, true)), null, null, List.of(), picks(optionPick(10L, style, defense)));
 
         assertEquals(List.of("Second Wind", "Defense"), names(result));
     }
@@ -191,7 +249,7 @@ class ActiveFeatureResolverTest {
         CharacterClass fighter = classWith("Fighter", feature("Second Wind", 1, FeatureKind.GRANTED), style);
 
         List<ActiveFeature> result = ActiveFeatureResolver.resolve(
-                List.of(entry(fighter, null, 1, true)), null, List.of(), PickIndex.EMPTY);
+                List.of(entry(fighter, null, 1, true)), null, null, List.of(), PickIndex.EMPTY);
 
         assertEquals(List.of("Second Wind"), names(result));
     }
@@ -206,7 +264,7 @@ class ActiveFeatureResolverTest {
         option(inner, "C", 5L);
 
         List<ActiveFeature> result = ActiveFeatureResolver.resolve(
-                List.of(entry(classWith("Fighter", outer), null, 1, true)), null, List.of(),
+                List.of(entry(classWith("Fighter", outer), null, 1, true)), null, null, List.of(),
                 picks(optionPick(10L, outer, a), optionPick(11L, inner, b)));
 
         assertEquals(List.of("A", "B"), names(result));
@@ -221,7 +279,7 @@ class ActiveFeatureResolverTest {
         Feature b = option(inner, "B", 4L);
 
         List<ActiveFeature> result = ActiveFeatureResolver.resolve(
-                List.of(entry(classWith("Fighter", outer), null, 1, true)), null, List.of(),
+                List.of(entry(classWith("Fighter", outer), null, 1, true)), null, null, List.of(),
                 picks(optionPick(11L, inner, b)));
 
         assertTrue(result.isEmpty());
@@ -233,7 +291,7 @@ class ActiveFeatureResolverTest {
         Feature defense = option(style, "Defense", 2L);
 
         List<ActiveFeature> result = ActiveFeatureResolver.resolve(
-                List.of(entry(classWith("Fighter", style), null, 2, true)), null, List.of(),
+                List.of(entry(classWith("Fighter", style), null, 2, true)), null, null, List.of(),
                 picks(optionPick(10L, style, defense)));
 
         assertTrue(result.isEmpty());
@@ -248,9 +306,9 @@ class ActiveFeatureResolverTest {
         CharacterClass fighter = classWith("Fighter", style);
 
         assertTrue(ActiveFeatureResolver.resolve(
-                List.of(entry(fighter, null, 1, false)), null, List.of(), picks).isEmpty());
+                List.of(entry(fighter, null, 1, false)), null, null, List.of(), picks).isEmpty());
         assertEquals(List.of("Defense"), names(ActiveFeatureResolver.resolve(
-                List.of(entry(fighter, null, 1, true)), null, List.of(), picks)));
+                List.of(entry(fighter, null, 1, true)), null, null, List.of(), picks)));
     }
 
     @Test
@@ -261,7 +319,7 @@ class ActiveFeatureResolverTest {
 
         // Handed over newest first: the pick's id decides, not the list order.
         List<ActiveFeature> result = ActiveFeatureResolver.resolve(
-                List.of(entry(classWith("Fighter", style), null, 1, true)), null, List.of(),
+                List.of(entry(classWith("Fighter", style), null, 1, true)), null, null, List.of(),
                 picks(optionPick(11L, style, defense), optionPick(10L, style, dueling)));
 
         assertEquals(List.of("Dueling"), names(result));
@@ -281,7 +339,7 @@ class ActiveFeatureResolverTest {
         species.setFeatures(new ArrayList<>(List.of(ancestry)));
 
         List<ActiveFeature> result = ActiveFeatureResolver.resolve(
-                List.of(entry(classWith("Fighter"), champion, 3, true)), species, List.of(),
+                List.of(entry(classWith("Fighter"), champion, 3, true)), species, null, List.of(),
                 picks(optionPick(10L, extraStyle, archery), optionPick(11L, ancestry, red)));
 
         assertEquals(List.of("Archery", "Red"), names(result));
@@ -299,7 +357,7 @@ class ActiveFeatureResolverTest {
         SkillDefinition stealth = skill(7L, "Stealth");
         Class entry = entry(classWith("Bard", expertise, instrument), null, 3, true);
 
-        List<PassiveEffects.Grant> grants = ActiveFeatureResolver.pickGrants(List.of(entry), null, 3,
+        List<PassiveEffects.Grant> grants = ActiveFeatureResolver.pickGrants(List.of(entry), null, null, 3,
                 picks(withId(10L, CharacterPick.skill(null, expertise, stealth)),
                         withId(11L, CharacterPick.value(null, instrument, "LUTE"))));
 
@@ -324,7 +382,7 @@ class ActiveFeatureResolverTest {
         Feature skills = proficiencies("Skills", 1L, ProficiencyCategory.SKILL, 2);
         Class entry = entry(classWith("Rogue", skills), null, 1, true);
 
-        List<PassiveEffects.Grant> grants = ActiveFeatureResolver.pickGrants(List.of(entry), null, 1,
+        List<PassiveEffects.Grant> grants = ActiveFeatureResolver.pickGrants(List.of(entry), null, null, 1,
                 picks(withId(10L, CharacterPick.skill(null, skills, skill(7L, "Stealth"))),
                         withId(11L, CharacterPick.skill(null, skills, skill(8L, "Acrobatics"))),
                         withId(12L, CharacterPick.skill(null, skills, skill(9L, "Sleight of Hand")))));
@@ -538,13 +596,13 @@ class ActiveFeatureResolverTest {
         // Fighter 3: the ASI is not reached.
         List<Class> closed = List.of(entry(classWith("Fighter", asi), null, 3, true));
         List<CharacterFeat> none = CharacterChoices.activeFeats(List.of(row), closed, null, 3, picks);
-        assertTrue(ActiveFeatureResolver.resolve(closed, null, none, picks).isEmpty());
+        assertTrue(ActiveFeatureResolver.resolve(closed, null, null, none, picks).isEmpty());
         assertTrue(ActiveFeatureResolver.scoreIncreases(closed, null, 3, picks, none).isEmpty());
 
         // Fighter 4: the same row counts.
         List<Class> open = List.of(entry(classWith("Fighter", asi), null, 4, true));
         List<CharacterFeat> active = CharacterChoices.activeFeats(List.of(row), open, null, 4, picks);
-        assertEquals(List.of("Feat", "Resilient part"), names(ActiveFeatureResolver.resolve(open, null, active, picks)));
+        assertEquals(List.of("Feat", "Resilient part"), names(ActiveFeatureResolver.resolve(open, null, null, active, picks)));
         assertEquals(List.of(Ability.CON),
                 abilities(ActiveFeatureResolver.scoreIncreases(open, null, 4, picks, active)));
     }

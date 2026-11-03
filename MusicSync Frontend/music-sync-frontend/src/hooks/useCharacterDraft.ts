@@ -11,6 +11,7 @@ import {
   updateCharacter,
 } from "@/services/characterSheetService";
 import type {
+  BackgroundDraft,
   CatalogSpell,
   CharacterCatalog,
   CharacterDraft,
@@ -75,8 +76,23 @@ function draftFromEditor(data: CharacterEditorData): CharacterDraft {
       choiceFeatureId: f.choiceFeatureId ?? null,
       picks: (f.picks ?? []).map(pickFromEditor),
     })),
+    // C2: a PDF-only background (no link) is no background in the draft.
+    background: data.background?.backgroundId == null ? null : {
+      backgroundId: data.background.backgroundId,
+      replacements: (data.background.replacements ?? []).map((row) => ({
+        replacedSkillId: row.replacedSkillId ?? null,
+        replacedTool: row.replacedTool ?? null,
+        replacementSkillId: row.replacementSkillId ?? null,
+        replacementTool: row.replacementTool ?? null,
+      })),
+      equipmentItemIds: data.background.equipmentItemIds ?? [],
+    },
   };
 }
+
+// C2 P1: a save always sends the background object; backgroundId null means
+// none (an absent key would leave the stored link alone).
+const NO_BACKGROUND: BackgroundDraft = { backgroundId: null, replacements: [], equipmentItemIds: [] };
 
 function pickFromEditor(p: PickDraft): PickDraft {
   return {
@@ -183,6 +199,11 @@ export function useCharacterDraft(campaignId: number, characterId: number | null
   const [spellContext, setSpellContext] = useState<SpellContext>(NO_SPELL_CONTEXT);
   // B6: what trimPicks and trimFeats dropped from the stored draft when the editor loaded.
   const [loadNotices, setLoadNotices] = useState<string[]>([]);
+  // C2: the stored character's linked background (null when creating or without
+  // a link); items and gold are granted only when the saved background differs.
+  const [originalBackgroundId, setOriginalBackgroundId] = useState<number | null>(null);
+  // C2: the stored background text, shown while nothing is linked.
+  const [backgroundText, setBackgroundText] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -230,8 +251,10 @@ export function useCharacterDraft(campaignId: number, characterId: number | null
           // the spell list is loaded. B3b: the classes' chosen spells are
           // all stored ones here, so none of them is trimmed.
           const loadedSpellContext = spellContextFromEditor(editorData);
-          const trimmed = trimDraft(loaded, loadedCatalog, context, loadedSpells, loadedSpellContext);
+          const trimmed = trimDraft(loaded, loadedCatalog, context, loadedSpells, loadedSpellContext, labels);
           setSpellContext(loadedSpellContext);
+          setOriginalBackgroundId(loaded.background?.backgroundId ?? null);
+          setBackgroundText(editorData.backgroundText ?? null);
           setDraftState(trimmed.draft);
           setLoadNotices(trimmed.notices);
           setOriginalAbilities(loaded.abilities);
@@ -282,7 +305,7 @@ export function useCharacterDraft(campaignId: number, characterId: number | null
       return { ok: false, errors: [], message: LOAD_ERROR };
     }
     const errors = validateDraft(draft, catalog, originalAbilities, proficientSkillIds, proficiencyLabels, featContext,
-      spells, spellContext);
+      spells, spellContext, originalBackgroundId);
     if (errors.length > 0) return { ok: false, errors, message: null };
 
     setSaving(true);
@@ -291,7 +314,12 @@ export function useCharacterDraft(campaignId: number, characterId: number | null
       // server the sent picks replace the stored spell picks too. B3b: only
       // the entries with a spell block send their chosen spells.
       const blocks = draftSpellBlocks(draft, catalog, spellContext, featContext);
-      const body: CharacterDraftRequest = { ...draft, classes: classesForSave(draft, blocks), spellPicks: true };
+      const body: CharacterDraftRequest = {
+        ...draft,
+        classes: classesForSave(draft, blocks),
+        background: draft.background ?? NO_BACKGROUND,
+        spellPicks: true,
+      };
       const saved = characterId === null
         ? await createCharacter(campaignId, userId, body)
         : await updateCharacter(campaignId, characterId, userId, body);
@@ -306,7 +334,7 @@ export function useCharacterDraft(campaignId: number, characterId: number | null
       setSaving(false);
     }
   }, [campaignId, characterId, catalog, draft, originalAbilities, proficientSkillIds, proficiencyLabels, featContext,
-    spells, spellContext, userId]);
+    spells, spellContext, originalBackgroundId, userId]);
 
   // Deletes one "Imported adjustment" row on the server right away; it is
   // not part of the draft. Rejects on failure so the caller can report it.
@@ -335,6 +363,8 @@ export function useCharacterDraft(campaignId: number, characterId: number | null
     spellContext,
     proficiencyLabels,
     loadNotices,
+    originalBackgroundId,
+    backgroundText,
     removeAdjustment,
     saving,
     save,

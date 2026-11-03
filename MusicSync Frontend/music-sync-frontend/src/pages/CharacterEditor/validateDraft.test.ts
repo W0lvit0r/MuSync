@@ -1,6 +1,10 @@
 import { describe, it, expect } from "vitest";
 import { emptyDraft, errorFor, firstErrorTab, TAB_ORDER, validateDraft } from "./validateDraft";
 import {
+  BACKGROUND_PARTS,
+  BACKGROUNDS,
+  buildBackgroundCatalog,
+  ITEMS,
   buildCatalog,
   buildCatalogClass,
   buildCatalogSubclass,
@@ -287,6 +291,7 @@ describe("emptyDraft", () => {
       size: null,
       picks: [],
       feats: [],
+      background: null,
     });
   });
 });
@@ -1053,10 +1058,90 @@ describe("firstErrorTab / errorFor", () => {
   });
 
   it("spellsTabIsInTheTabOrder", () => {
-    expect(TAB_ORDER).toEqual(["GENERAL", "CLASS", "SPECIES", "ABILITIES", "FEATS", "SPELLS"]);
+    expect(TAB_ORDER).toEqual(["GENERAL", "CLASS", "SPECIES", "ABILITIES", "FEATS", "SPELLS", "BACKGROUND"]);
     const spellError: DraftFieldError = { tab: "SPELLS", field: "classes[0].spells[1]", message: "Unknown spell." };
     expect(firstErrorTab([spellError])).toBe("SPELLS");
     expect(firstErrorTab([spellError, { tab: "FEATS", field: "feats[0]", message: "Unknown feat." }])).toBe("FEATS");
+    const background: DraftFieldError = {
+      tab: "BACKGROUND", field: "background.backgroundId", message: "Unknown background.",
+    };
+    expect(firstErrorTab([background])).toBe("BACKGROUND");
+    expect(firstErrorTab([background, spellError])).toBe("SPELLS");
+  });
+
+  // C2: the background's rules in the draft's order (after the abilities,
+  // before the picks and feats).
+  describe("background", () => {
+    const backgroundCatalog = buildBackgroundCatalog();
+    const validateWith = (draft: CharacterDraft, original: number | null = null, imported = false) =>
+      validateDraft(draft, backgroundCatalog, null, [], null, buildFeatContext({ imported }), null, undefined, original);
+    const guide = (overrides: Partial<NonNullable<CharacterDraft["background"]>> = {}) => ({
+      backgroundId: BACKGROUNDS.guide, replacements: [], equipmentItemIds: [ITEMS.pouch, null], ...overrides,
+    });
+
+    it("aDraftWithoutABackgroundIsValid", () => {
+      expect(validateWith(buildValidDraft())).toEqual([]);
+    });
+
+    it("aKnownBackgroundIsValid", () => {
+      expect(validateWith(buildValidDraft({ background: guide() }))).toEqual([]);
+    });
+
+    it("anUnknownBackgroundHoldsBackThePickChecks", () => {
+      const draft = buildValidDraft({
+        background: guide({ backgroundId: 999 }),
+        picks: [buildPick(FEATURES.fightingStyle, { optionIds: [999] })],
+      });
+      expect(validateWith(draft)).toEqual([
+        { tab: "BACKGROUND", field: "background.backgroundId", message: "Unknown background." },
+      ]);
+    });
+
+    it("equipmentIsCheckedOnACreateAndOnAChange", () => {
+      const draft = buildValidDraft({ background: guide({ equipmentItemIds: [] }) });
+      const expected = [{ tab: "BACKGROUND", field: "background.equipment", message: "Not an allowed item." }];
+      expect(validateWith(draft, null)).toEqual(expected);
+      expect(validateWith(draft, BACKGROUNDS.wanderer)).toEqual(expected);
+      expect(validateWith(draft, BACKGROUNDS.guide)).toEqual([]);
+      expect(validateWith(draft, null, true)).toEqual([]);
+    });
+
+    it("aBadReplacementIsReportedAfterTheAbilitiesAndBeforeThePicks", () => {
+      const draft = buildValidDraft({
+        abilities: { STR: null, DEX: 12, CON: 14, INT: 8, WIS: 13, CHA: 15 },
+        background: guide({
+          replacements: [{
+            replacedSkillId: SKILLS.stealth, replacedTool: null, replacementSkillId: SKILLS.arcana, replacementTool: null,
+          }],
+        }),
+        picks: [buildPick(FEATURES.fightingStyle, { optionIds: [999] })],
+      });
+      expect(validateWith(draft).map((e) => e.field)).toEqual([
+        "abilities.STR", "background.replacements[0]", `picks[${FEATURES.fightingStyle}]`,
+      ]);
+    });
+
+    it("replacementsWaitForAValidClassAndSpecies", () => {
+      const draft = buildValidDraft({
+        speciesId: null,
+        background: guide({
+          replacements: [{
+            replacedSkillId: SKILLS.stealth, replacedTool: null, replacementSkillId: SKILLS.arcana, replacementTool: null,
+          }],
+        }),
+      });
+      expect(validateWith(draft).map((e) => e.field)).toEqual(["speciesId"]);
+    });
+
+    it("aPickOfTheBackgroundsChoiceIsCheckedWithTheBackgroundTab", () => {
+      const draft = buildValidDraft({
+        background: guide(),
+        picks: [buildPick(BACKGROUND_PARTS.skillChoice, { skillIds: [999] })],
+      });
+      expect(validateWith(draft)).toEqual([
+        { tab: "BACKGROUND", field: `picks[${BACKGROUND_PARTS.skillChoice}]`, message: "Unknown proficiency." },
+      ]);
+    });
   });
 
   it("finds a field's message", () => {

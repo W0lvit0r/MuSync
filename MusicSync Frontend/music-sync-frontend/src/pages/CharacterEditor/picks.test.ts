@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   abilityPickIncreases,
+  activeFeatures,
   choiceSources,
   isPickable,
   openChoices,
@@ -18,6 +19,10 @@ import {
   type OpenChoice,
 } from "./picks";
 import {
+  BACKGROUND_PARTS,
+  BACKGROUNDS,
+  buildBackgroundCatalog,
+  ITEMS,
   buildCatalog,
   buildCatalogClass,
   buildCatalogSpecies,
@@ -78,6 +83,7 @@ function catalogOf(features: FeatureDTO[]): CharacterCatalog {
     species: [buildCatalogSpecies()],
     skills: buildCatalog().skills,
     feats: [],
+    backgrounds: [],
   };
 }
 
@@ -1210,5 +1216,122 @@ describe("abilityPickIncreases", () => {
       { ability: "DEX", amount: 1, label: "Fighter level 4" },
       { ability: "CHA", amount: 1, label: "Champion level 3" },
     ]);
+  });
+});
+
+// Character creation C2: the draft's background is a choice source.
+describe("background choices", () => {
+  const backgrounds = buildBackgroundCatalog();
+  const guide = { backgroundId: BACKGROUNDS.guide, replacements: [], equipmentItemIds: [ITEMS.pouch, null] };
+  const withGuide = (overrides: Partial<CharacterDraft> = {}) => buildValidDraft({ background: guide, ...overrides });
+  const skillPick = (...skillIds: number[]) => buildPick(BACKGROUND_PARTS.skillChoice, { skillIds });
+
+  it("sourcesIncludeTheBackground", () => {
+    const sources = choiceSources(withGuide(), backgrounds);
+    const last = sources[sources.length - 1];
+    expect(sources.map((s) => s.tab)).toEqual(["CLASS", "CLASS", "SPECIES", "BACKGROUND"]);
+    expect(last).toMatchObject({ tab: "BACKGROUND", label: "Guide", levelBasis: 3, firstClass: false });
+    expect(last.features.map((f) => f.id)).toEqual(backgrounds.backgrounds[0].features.map((f) => f.id));
+  });
+
+  it("theBackgroundsLevelBasisIsTheTotalLevel", () => {
+    const draft = withGuide({ classes: [entry(FIGHTER, 3, CHAMPION), entry(ROGUE, 2)] });
+    const sources = choiceSources(draft, backgrounds);
+    expect(sources[sources.length - 1].levelBasis).toBe(5);
+  });
+
+  it("noBackgroundNoSource", () => {
+    expect(choiceSources(buildValidDraft(), backgrounds).map((s) => s.tab)).toEqual(["CLASS", "CLASS", "SPECIES"]);
+    const unknown = buildValidDraft({ background: { ...guide, backgroundId: 999 } });
+    expect(choiceSources(unknown, backgrounds).map((s) => s.tab)).toEqual(["CLASS", "CLASS", "SPECIES"]);
+  });
+
+  it("itsChoiceIsOpenAndUnfinished", () => {
+    const draft = withGuide();
+    expect(openChoices(draft, backgrounds).map((c) => c.feature.id)).toContain(BACKGROUND_PARTS.skillChoice);
+    expect(unfinishedChoices(draft, backgrounds)).toContainEqual({
+      tab: "BACKGROUND", featureId: BACKGROUND_PARTS.skillChoice, text: "Guide: Trade Skill (0/1)",
+    });
+    const done = withGuide({ picks: [skillPick(SKILLS.arcana)] });
+    expect(unfinishedChoices(done, backgrounds).some((c) => c.tab === "BACKGROUND")).toBe(false);
+  });
+
+  it("aPickOfTheBackgroundsChoiceIsValidated", () => {
+    expect(validatePicks(withGuide({ picks: [skillPick(SKILLS.arcana)] }), backgrounds, [])).toEqual([]);
+    expect(validatePicks(withGuide({ picks: [skillPick(999)] }), backgrounds, [])).toEqual([
+      { tab: "BACKGROUND", field: `picks[${BACKGROUND_PARTS.skillChoice}]`, message: "Unknown proficiency." },
+    ]);
+    expect(validatePicks(withGuide({ picks: [skillPick(SKILLS.arcana, SKILLS.history)] }), backgrounds, [])).toEqual([
+      { tab: "BACKGROUND", field: `picks[${BACKGROUND_PARTS.skillChoice}]`, message: "Pick at most 1." },
+    ]);
+  });
+
+  it("aPickOfANotChosenBackgroundIsUnavailable", () => {
+    const expected = [
+      { tab: "CLASS", field: `picks[${BACKGROUND_PARTS.skillChoice}]`, message: "This choice isn't available." },
+    ];
+    expect(validatePicks(buildValidDraft({ picks: [skillPick(SKILLS.arcana)] }), backgrounds, [])).toEqual(expected);
+    const wanderer = buildValidDraft({
+      background: { backgroundId: BACKGROUNDS.wanderer, replacements: [], equipmentItemIds: [] },
+      picks: [skillPick(SKILLS.arcana)],
+    });
+    expect(validatePicks(wanderer, backgrounds, [])).toEqual(expected);
+  });
+
+  it("aClosedChoiceOfTheDraftsBackgroundKeepsItsTab", () => {
+    const catalog = structuredClone(backgrounds);
+    catalog.backgrounds[0].features.push(buildChoice(790, "Later", 9, "PROFICIENCY", { 9: 1 }, {
+      proficiencyCategory: "TOOL",
+    }));
+    const draft = withGuide({ picks: [buildPick(790, { values: ["MASONS_TOOLS"] })] });
+    expect(validatePicks(draft, catalog, [])).toEqual([
+      { tab: "BACKGROUND", field: "picks[790]", message: "This choice isn't available." },
+    ]);
+  });
+
+  it("trimPicksDropsAPickWhoseBackgroundIsGone", () => {
+    const draft = buildValidDraft({ picks: [skillPick(SKILLS.arcana)] });
+    const trimmed = trimPicks(draft, backgrounds);
+    expect(trimmed.picks).toEqual([]);
+    expect(trimmed.notices).toHaveLength(1);
+  });
+
+  it("activeFeaturesOfTheBackgroundAreItsGrantedParts", () => {
+    const source = choiceSources(withGuide(), backgrounds).find((s) => s.tab === "BACKGROUND")!;
+    expect(activeFeatures(source, []).map((f) => f.id)).toEqual([
+      BACKGROUND_PARTS.grantPerception, BACKGROUND_PARTS.grantSmiths, BACKGROUND_PARTS.grantStealth,
+    ]);
+  });
+
+  // The server's proficientSkillIds leaves the replacement skills out; the
+  // client adds the draft's own (P4).
+  it("aReplacementSkillCountsForAnExpertiseCheck", () => {
+    const replacement = {
+      replacedSkillId: SKILLS.perception, replacedTool: null, replacementSkillId: SKILLS.arcana, replacementTool: null,
+    };
+    const rogue = (replacements: typeof guide["replacements"]) => buildValidDraft({
+      classes: [entry(ROGUE, 3)],
+      background: { ...guide, replacements },
+      picks: [buildPick(FEATURES.expertise, { skillIds: [SKILLS.arcana] })],
+    });
+    const needs = [{
+      tab: "CLASS", field: `picks[${FEATURES.expertise}]`, message: "You need proficiency in this skill first.",
+    }];
+
+    expect(validatePicks(rogue([]), backgrounds, [])).toEqual(needs);
+    expect(validatePicks(rogue([replacement as never]), backgrounds, [])).toEqual([]);
+    expect(proficientSkillIds(rogue([replacement as never]), backgrounds, []).has(SKILLS.arcana)).toBe(true);
+    expect(proficientSkillIds(rogue([]), backgrounds, []).has(SKILLS.arcana)).toBe(false);
+  });
+
+  it("aReplacementOfAnUnknownBackgroundCountsForNothing", () => {
+    const replacement = {
+      replacedSkillId: SKILLS.perception, replacedTool: null, replacementSkillId: SKILLS.arcana, replacementTool: null,
+    };
+    const draft = buildValidDraft({
+      classes: [entry(ROGUE, 3)],
+      background: { backgroundId: null, replacements: [replacement], equipmentItemIds: [] },
+    });
+    expect(proficientSkillIds(draft, backgrounds, []).has(SKILLS.arcana)).toBe(false);
   });
 });

@@ -28,7 +28,11 @@ public interface InventoryItemRepository extends JpaRepository<InventoryItem, Lo
             "catalogItem.weaponStats", "catalogItem.weaponStats.baseWeapon"})
     List<InventoryItem> findByCampaignIdAndUserIdAndCharacterIdIsNullOrderByIdAsc(Long campaignId, Long userId);
 
-    Optional<InventoryItem> findFirstByCharacterIdAndCatalogItem_IdAndStackableTrue(Long characterId, Long catalogItemId);
+    // A character's stack of an item: never a row its background granted.
+    Optional<InventoryItem> findFirstByCharacterIdAndCatalogItem_IdAndStackableTrueAndFromBackgroundFalse(
+            Long characterId, Long catalogItemId);
+    List<InventoryItem> findByCharacterIdAndFromBackgroundTrue(Long characterId);
+    // Party rows are never flagged: a moved row joins the party stack or loses its flag.
     Optional<InventoryItem> findFirstByCampaignIdAndUserIdAndCharacterIdIsNullAndCatalogItem_IdAndStackableTrue(
             Long campaignId, Long userId, Long catalogItemId);
     long countByCharacterIdAndAttunedTrue(Long characterId);

@@ -69,6 +69,9 @@ import org.wolvitor.Modifications.entities.SavingThrowModification;
 import org.wolvitor.Modifications.entities.SenseModification;
 import org.wolvitor.Modifications.entities.SkillModification;
 import org.wolvitor.Modifications.entities.SpeedModification;
+import org.wolvitor.CharacterSheet.entities.CharacterBackgroundReplacement;
+import org.wolvitor.dtos.CharacterSheet.BackgroundDraftDTO;
+import org.wolvitor.dtos.CharacterSheet.BackgroundReplacementDTO;
 import org.wolvitor.dtos.CharacterSheet.CharacterEditorDTO;
 import org.wolvitor.dtos.CharacterSheet.FeatScoreIncreaseDTO;
 import org.wolvitor.dtos.CharacterSheet.ImportAdjustmentRowDTO;
@@ -102,6 +105,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @DataJpaTest
 @Import({CharacterEditorService.class, org.wolvitor.Inventory.services.CharacterInventoryService.class, CharacterDraftValidator.class, CharacterPickValidator.class, SubclassCatalog.class,
+        org.wolvitor.Classes.services.BackgroundCatalog.class,
         CharacterFeatValidator.class, org.wolvitor.Classes.services.FeatCatalog.class, SpeciesCatalog.class, SpeciesLinker.class, CharacterDtoAssembler.class, SheetCalculator.class,
         SpellChoiceRules.class, org.wolvitor.Spells.services.ClassSpellLists.class,
         // B3b: the validator asks ClassSpellRules about a draft entry's spells.
@@ -3221,5 +3225,599 @@ class CharacterEditorServiceTest {
         assertThat(spellRow(after, shield).getId()).isEqualTo(spellRow(before, shield).getId());
         assertThat(spellRow(after, sleep).getId()).isEqualTo(spellRow(before, sleep).getId());
         assertThat(spellRow(after, alarm).getSpell().getId()).isEqualTo(alarm.getId());
+    }
+
+    // ---- background (Part C2) ----------------------------------------------
+
+    @Test
+    void editorDataCarriesTheBackground() {
+        SkillDefinition insight = persistSkill("Insight", Ability.WIS, Set.of(CharacterSheetView.EXPLORATION));
+        SkillDefinition arcana = persistSkill("Arcana", Ability.INT, Set.of(CharacterSheetView.EXPLORATION));
+        org.wolvitor.Classes.entities.Background acolyte = new org.wolvitor.Classes.entities.Background();
+        acolyte.setName("Acolyte");
+        entityManager.persist(acolyte);
+        Character c = created(valid());
+        c.setLinkedBackground(acolyte);
+        CharacterBackgroundReplacement skillRow = new CharacterBackgroundReplacement();
+        skillRow.setCharacter(c);
+        skillRow.setReplacedSkill(insight);
+        skillRow.setReplacementSkill(arcana);
+        c.getBackgroundReplacements().add(skillRow);
+        CharacterBackgroundReplacement toolRow = new CharacterBackgroundReplacement();
+        toolRow.setCharacter(c);
+        toolRow.setReplacedTool("SMITHS_TOOLS");
+        toolRow.setReplacementTool("MASONS_TOOLS");
+        c.getBackgroundReplacements().add(toolRow);
+        entityManager.flush();
+        entityManager.clear();
+
+        BackgroundDraftDTO background = load(player.getId(), c.getId()).getBackground();
+
+        assertThat(background.getBackgroundId()).isEqualTo(acolyte.getId());
+        assertThat(background.getEquipmentItemIds()).isEmpty();
+        assertThat(background.getReplacements()).hasSize(2);
+        BackgroundReplacementDTO skill = background.getReplacements().get(0);
+        assertThat(skill.getReplacedSkillId()).isEqualTo(insight.getId());
+        assertThat(skill.getReplacementSkillId()).isEqualTo(arcana.getId());
+        assertThat(skill.getReplacedTool()).isNull();
+        assertThat(skill.getReplacementTool()).isNull();
+        BackgroundReplacementDTO tool = background.getReplacements().get(1);
+        assertThat(tool.getReplacedTool()).isEqualTo("SMITHS_TOOLS");
+        assertThat(tool.getReplacementTool()).isEqualTo("MASONS_TOOLS");
+        assertThat(tool.getReplacedSkillId()).isNull();
+        assertThat(tool.getReplacementSkillId()).isNull();
+    }
+
+    // ---- saving a background (Part C2 Task 3). H2's schema comes from the
+    // entities and has no partial stack index, so what depends on that index
+    // (a flagged row beside a bought stack of one item) runs in
+    // NativeCharacterRoundTripTest on Postgres. ------------------------------
+
+    @Autowired
+    private org.wolvitor.Inventory.repos.InventoryItemRepository inventoryItemRepository;
+    @Autowired
+    private org.wolvitor.Inventory.services.CharacterInventoryService inventoryService;
+
+    private org.wolvitor.Classes.entities.Background acolyte;
+    private org.wolvitor.Classes.entities.Background sage;
+    private org.wolvitor.common.entitites.CatalogItem prayerBook;
+    private org.wolvitor.common.entitites.CatalogItem prayerWheel;
+    private org.wolvitor.common.entitites.CatalogItem holySymbol;
+    private org.wolvitor.common.entitites.CatalogItem incense;
+    private org.wolvitor.common.entitites.CatalogItem vestments;
+    private org.wolvitor.common.entitites.CatalogItem clothes;
+    private org.wolvitor.common.entitites.CatalogItem pouch;
+    private org.wolvitor.common.entitites.CatalogItem ink;
+
+    private org.wolvitor.common.entitites.CatalogItem persistItem(String name) {
+        return entityManager.persist(new org.wolvitor.common.entitites.CatalogItem(null, name, null,
+                org.wolvitor.enums.ItemType.GEAR, org.wolvitor.enums.Rarity.COMMON, 1.0));
+    }
+
+    private static void equipmentRow(org.wolvitor.Classes.entities.Background background, int quantity,
+                                     org.wolvitor.common.entitites.CatalogItem... items) {
+        org.wolvitor.Classes.entities.BackgroundEquipment row = new org.wolvitor.Classes.entities.BackgroundEquipment();
+        row.setBackground(background);
+        row.setPosition(background.getEquipment().size());
+        row.setQuantity(quantity);
+        row.getItems().addAll(List.of(items));
+        background.getEquipment().add(row);
+    }
+
+    private static org.wolvitor.Classes.entities.Background newBackground(String name, int gold) {
+        org.wolvitor.Classes.entities.Background background = new org.wolvitor.Classes.entities.Background();
+        background.setName(name);
+        background.setGold(gold);
+        return background;
+    }
+
+    // Acolyte: a choice of prayer item, then five fixed rows, 15 gold. Sage: two rows, 10 gold.
+    private void persistBackgrounds() {
+        prayerBook = persistItem("Prayer Book");
+        prayerWheel = persistItem("Prayer Wheel");
+        holySymbol = persistItem("Holy Symbol");
+        incense = persistItem("Incense");
+        vestments = persistItem("Vestments");
+        clothes = persistItem("Common Clothes");
+        pouch = persistItem("Pouch");
+        ink = persistItem("Ink");
+        acolyte = newBackground("Acolyte", 15);
+        equipmentRow(acolyte, 1, prayerBook, prayerWheel);
+        equipmentRow(acolyte, 1, holySymbol);
+        equipmentRow(acolyte, 5, incense);
+        equipmentRow(acolyte, 1, vestments);
+        equipmentRow(acolyte, 1, clothes);
+        equipmentRow(acolyte, 1, pouch);
+        entityManager.persist(acolyte);
+        sage = newBackground("Sage", 10);
+        equipmentRow(sage, 1, ink);
+        equipmentRow(sage, 2, clothes);
+        entityManager.persist(sage);
+        entityManager.flush();
+    }
+
+    private static BackgroundDraftDTO chosen(org.wolvitor.Classes.entities.Background background, Long... itemIds) {
+        BackgroundDraftDTO dto = new BackgroundDraftDTO();
+        dto.setBackgroundId(background.getId());
+        dto.setEquipmentItemIds(new ArrayList<>(java.util.Arrays.asList(itemIds)));
+        return dto;
+    }
+
+    private BackgroundDraftDTO acolyteDraft() {
+        return chosen(acolyte, prayerBook.getId(), holySymbol.getId(), incense.getId(), vestments.getId(),
+                clothes.getId(), pouch.getId());
+    }
+
+    private BackgroundDraftDTO sageDraft() {
+        return chosen(sage, ink.getId(), clothes.getId());
+    }
+
+    private static BackgroundDraftDTO noBackground() {
+        return new BackgroundDraftDTO();
+    }
+
+    private CharacterDraftDTO withBackground(BackgroundDraftDTO background) {
+        CharacterDraftDTO draft = valid();
+        draft.setBackground(background);
+        return draft;
+    }
+
+    private void saveOk(Long id, BackgroundDraftDTO background) {
+        assertThat(update(id, withBackground(background)).getStatusCode()).isEqualTo(HttpStatus.OK);
+    }
+
+    private List<org.wolvitor.Inventory.entities.InventoryItem> rows(Long characterId) {
+        return inventoryItemRepository.findByCharacterIdOrderByIdAsc(characterId);
+    }
+
+    private org.wolvitor.Inventory.entities.InventoryItem rowOf(Long characterId, org.wolvitor.common.entitites.CatalogItem item) {
+        return rows(characterId).stream().filter(row -> item.getId().equals(row.getCatalogItem().getId()))
+                .findFirst().orElseThrow();
+    }
+
+    private Character reload(Long id) {
+        return characterRepository.findById(id).orElseThrow();
+    }
+
+    private void setGold(Long id, Integer gold) {
+        reload(id).setGold(gold);
+        entityManager.flush();
+        entityManager.clear();
+    }
+
+    private static Feature grantedPart(FeatureRoot root, String name, String description, SkillDefinition skill) {
+        Feature part = new Feature();
+        part.setName(name);
+        part.setDescription(description);
+        part.setLevel(1);
+        part.setKind(FeatureKind.GRANTED);
+        root.adopt(part);
+        root.getFeatures().add(part);
+        if (skill != null) {
+            Passive passive = new Passive();
+            passive.setFeature(part);
+            ProficiencyEffect effect = skillGrant(skill);
+            effect.setPassive(passive);
+            passive.getProficiencyEffects().add(effect);
+            part.setPassives(new ArrayList<>(List.of(passive)));
+        }
+        return part;
+    }
+
+    @Test
+    void pickingAddsItemsAndGold() {
+        persistBackgrounds();
+        Character c = created(valid());
+        setGold(c.getId(), 20);
+
+        saveOk(c.getId(), acolyteDraft());
+
+        assertThat(rows(c.getId())).hasSize(6)
+                .allSatisfy(row -> assertThat(row.isFromBackground()).isTrue());
+        assertThat(rowOf(c.getId(), incense).getQuantity()).isEqualTo(5);
+        assertThat(rowOf(c.getId(), prayerBook).getQuantity()).isEqualTo(1);
+        assertThat(rows(c.getId())).noneMatch(row -> prayerWheel.getId().equals(row.getCatalogItem().getId()));
+        assertThat(rows(c.getId())).allSatisfy(row -> {
+            assertThat(row.getCampaignId()).isEqualTo(campaign.getId());
+            assertThat(row.getUserId()).isEqualTo(player.getId());
+        });
+        assertThat(reload(c.getId()).getGold()).isEqualTo(35);
+
+        // On create too, from no gold at all.
+        Character fresh = created(withBackground(acolyteDraft()));
+        assertThat(rows(fresh.getId())).hasSize(6);
+        assertThat(fresh.getGold()).isEqualTo(15);
+        assertThat(fresh.getLinkedBackground().getId()).isEqualTo(acolyte.getId());
+    }
+
+    @Test
+    void aChoiceRowLeftOpenGrantsNothing() {
+        persistBackgrounds();
+        Character c = created(withBackground(chosen(acolyte, null, holySymbol.getId(), incense.getId(),
+                vestments.getId(), clothes.getId(), pouch.getId())));
+
+        assertThat(rows(c.getId())).hasSize(5).extracting(row -> row.getCatalogItem().getName())
+                .doesNotContain("Prayer Book", "Prayer Wheel");
+    }
+
+    @Test
+    void aFixedRowIsGrantedEvenWhenItsEntryIsNull() {
+        persistBackgrounds();
+        Character c = created(withBackground(chosen(acolyte, null, null, null, null, null, null)));
+
+        assertThat(rows(c.getId())).extracting(row -> row.getCatalogItem().getName())
+                .containsExactlyInAnyOrder("Holy Symbol", "Incense", "Vestments", "Common Clothes", "Pouch");
+        assertThat(rowOf(c.getId(), incense).getQuantity()).isEqualTo(5);
+    }
+
+    @Test
+    void pickingSetsTheText() {
+        persistBackgrounds();
+        Character c = created(valid());
+        reload(c.getId()).setBackground("Sailor");
+        entityManager.flush();
+        entityManager.clear();
+
+        saveOk(c.getId(), acolyteDraft());
+
+        assertThat(reload(c.getId()).getBackground()).isEqualTo("Acolyte");
+    }
+
+    @Test
+    void clearingAfterALinkClearsTheText() {
+        persistBackgrounds();
+        Character c = created(withBackground(acolyteDraft()));
+
+        saveOk(c.getId(), noBackground());
+
+        Character after = reload(c.getId());
+        assertThat(after.getLinkedBackground()).isNull();
+        assertThat(after.getBackground()).isNull();
+    }
+
+    @Test
+    void pdfTextSurvivesASaveWithoutABackground() {
+        persistBackgrounds();
+        Character c = importedCharacter();
+        c.setBackground("Sailor");
+        entityManager.flush();
+        entityManager.clear();
+
+        saveOk(c.getId(), noBackground());
+
+        assertThat(reload(c.getId()).getBackground()).isEqualTo("Sailor");
+        assertThat(reload(c.getId()).getLinkedBackground()).isNull();
+    }
+
+    @Test
+    void unchangedBackgroundGrantsNothing() {
+        persistBackgrounds();
+        Character c = created(withBackground(acolyteDraft()));
+        List<Long> ids = rows(c.getId()).stream().map(org.wolvitor.Inventory.entities.InventoryItem::getId).toList();
+
+        // The editor's data sends no equipment on a later save.
+        saveOk(c.getId(), chosen(acolyte));
+        saveOk(c.getId(), chosen(acolyte));
+        assertThat(reload(c.getId()).getGold()).isEqualTo(15);
+        assertThat(rows(c.getId())).extracting(org.wolvitor.Inventory.entities.InventoryItem::getId).isEqualTo(ids);
+
+        setGold(c.getId(), 0);
+        saveOk(c.getId(), chosen(acolyte));
+        assertThat(reload(c.getId()).getGold()).isZero();
+        assertThat(rows(c.getId())).extracting(org.wolvitor.Inventory.entities.InventoryItem::getId).isEqualTo(ids);
+    }
+
+    @Test
+    void switchRemovesWhatIsLeftAndKeepsCoins() {
+        persistBackgrounds();
+        Character c = created(withBackground(acolyteDraft()));
+        rowOf(c.getId(), incense).setQuantity(2);
+        inventoryItemRepository.delete(rowOf(c.getId(), vestments));
+        setGold(c.getId(), 3);
+
+        saveOk(c.getId(), sageDraft());
+
+        assertThat(rows(c.getId())).extracting(row -> row.getCatalogItem().getName())
+                .containsExactlyInAnyOrder("Ink", "Common Clothes");
+        assertThat(rows(c.getId())).allSatisfy(row -> assertThat(row.isFromBackground()).isTrue());
+        assertThat(rowOf(c.getId(), clothes).getQuantity()).isEqualTo(2);
+        // 3 kept (nothing refunded or taken back) + Sage's 10.
+        assertThat(reload(c.getId()).getGold()).isEqualTo(13);
+        assertThat(reload(c.getId()).getBackground()).isEqualTo("Sage");
+    }
+
+    @Test
+    void clearingRemovesWhatIsLeft() {
+        persistBackgrounds();
+        Character c = created(withBackground(acolyteDraft()));
+
+        saveOk(c.getId(), noBackground());
+
+        assertThat(rows(c.getId())).isEmpty();
+        assertThat(reload(c.getId()).getGold()).isEqualTo(15);
+    }
+
+    @Test
+    void usedOrMovedItemsAreNotRestored() {
+        persistBackgrounds();
+        Character c = created(withBackground(acolyteDraft()));
+        Long campaignId = campaign.getId();
+        // Moved to the party, all of a row and part of one; used up.
+        inventoryService.moveToParty(campaignId, player.getId(), c.getId(), rowOf(c.getId(), pouch).getId(),
+                new org.wolvitor.dtos.Inventory.InventoryQuantityRequestDTO(1));
+        inventoryService.moveToParty(campaignId, player.getId(), c.getId(), rowOf(c.getId(), incense).getId(),
+                new org.wolvitor.dtos.Inventory.InventoryQuantityRequestDTO(2));
+        inventoryItemRepository.delete(rowOf(c.getId(), vestments));
+        entityManager.flush();
+        entityManager.clear();
+
+        saveOk(c.getId(), sageDraft());
+
+        assertThat(rows(c.getId())).extracting(row -> row.getCatalogItem().getName())
+                .containsExactlyInAnyOrder("Ink", "Common Clothes");
+        List<org.wolvitor.Inventory.entities.InventoryItem> party = inventoryItemRepository
+                .findByCampaignIdAndUserIdAndCharacterIdIsNullOrderByIdAsc(campaignId,
+                        org.wolvitor.Inventory.entities.InventoryItem.PARTY_USER_ID);
+        assertThat(party).extracting(row -> row.getCatalogItem().getName(),
+                        org.wolvitor.Inventory.entities.InventoryItem::getQuantity,
+                        org.wolvitor.Inventory.entities.InventoryItem::isFromBackground)
+                .containsExactlyInAnyOrder(org.assertj.core.groups.Tuple.tuple("Pouch", 1, false),
+                        org.assertj.core.groups.Tuple.tuple("Incense", 2, false));
+    }
+
+    @Test
+    void attunableEquipmentGetsOneRowPerCopy() {
+        org.wolvitor.common.entitites.CatalogItem ring = new org.wolvitor.common.entitites.CatalogItem(null,
+                "Ring", null, org.wolvitor.enums.ItemType.MAGIC_ITEMS, org.wolvitor.enums.Rarity.RARE, 0.1);
+        ring.setAttunable(true);
+        entityManager.persist(ring);
+        org.wolvitor.Classes.entities.Background noble = newBackground("Noble", 0);
+        equipmentRow(noble, 2, ring);
+        entityManager.persist(noble);
+        entityManager.flush();
+
+        Character c = created(withBackground(chosen(noble, ring.getId())));
+
+        assertThat(rows(c.getId())).hasSize(2).allSatisfy(row -> {
+            assertThat(row.getQuantity()).isEqualTo(1);
+            assertThat(row.isStackable()).isFalse();
+            assertThat(row.isFromBackground()).isTrue();
+        });
+        // A background without gold adds none: a character with no coins stays so.
+        assertThat(c.getGold()).isNull();
+    }
+
+    @Test
+    void importedGetsNoItemsNoGold() {
+        persistBackgrounds();
+        Character c = importedCharacter();
+        SkillDefinition stealth = c.getSkills().iterator().next().getSkillDefinition();
+        entityManager.clear();
+        org.wolvitor.Classes.entities.Background stored = entityManager.find(
+                org.wolvitor.Classes.entities.Background.class, acolyte.getId());
+        grantedPart(stored, "Shelter", null, stealth);
+        entityManager.flush();
+        setGold(c.getId(), 7);
+
+        ResponseEntity<?> response = update(c.getId(), withBackground(chosen(acolyte)));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        CharacterDTO dto = (CharacterDTO) response.getBody();
+        assertThat(dto.getSkills()).filteredOn(skill -> skill.getSkillDefinitionId().equals(stealth.getId()))
+                .singleElement().satisfies(skill -> assertThat(skill.getProficiency()).isEqualTo(ProficencyLevel.FULL));
+        assertThat(dto.getBackgroundFeatures()).extracting(org.wolvitor.dtos.CharacterSheet.BackgroundFeatureDTO::getName)
+                .containsExactly("Shelter");
+        assertThat(rows(c.getId())).isEmpty();
+        assertThat(reload(c.getId()).getGold()).isEqualTo(7);
+        assertThat(reload(c.getId()).getBackground()).isEqualTo("Acolyte");
+    }
+
+    @Test
+    void importedSwitchTouchesNothingInTheInventory() {
+        persistBackgrounds();
+        Character c = importedCharacter();
+        saveOk(c.getId(), chosen(acolyte));
+        inventoryItemRepository.save(org.wolvitor.Inventory.entities.InventoryItem.forCharacter(
+                campaign.getId(), player.getId(), c.getId(), pouch, 2));
+        setGold(c.getId(), 7);
+
+        saveOk(c.getId(), chosen(sage));
+        assertThat(rows(c.getId())).singleElement().satisfies(row -> assertThat(row.getQuantity()).isEqualTo(2));
+        assertThat(reload(c.getId()).getGold()).isEqualTo(7);
+
+        saveOk(c.getId(), noBackground());
+        assertThat(rows(c.getId())).hasSize(1);
+        assertThat(reload(c.getId()).getGold()).isEqualTo(7);
+    }
+
+    // Acolyte: a fixed Insight the species also grants (a duplicate), and a
+    // choice of order. Returns the option picked.
+    private Feature backgroundWithDuplicateAndChoice(SkillDefinition insight) {
+        grantedPart(hillDwarf, "Dwarf Insight", null, insight);
+        grantedPart(acolyte, "Temple Insight", "You read people.", insight);
+        Feature order = choice(acolyte, "Order", SelectionType.OPTIONS, 1);
+        Feature sun = option(order, "Order of the Sun");
+        sun.setDescription("Sunlit.");
+        option(order, "Order of the Moon");
+        entityManager.flush();
+        return sun;
+    }
+
+    private static BackgroundReplacementDTO skillReplacement(SkillDefinition replaced, SkillDefinition replacement) {
+        BackgroundReplacementDTO row = new BackgroundReplacementDTO();
+        row.setReplacedSkillId(replaced.getId());
+        row.setReplacementSkillId(replacement.getId());
+        return row;
+    }
+
+    private Character acolyteWithPickAndReplacement(SkillDefinition insight, SkillDefinition arcana, Feature sun) {
+        BackgroundDraftDTO background = acolyteDraft();
+        background.setReplacements(new ArrayList<>(List.of(skillReplacement(insight, arcana))));
+        CharacterDraftDTO draft = withBackground(background);
+        draft.setPicks(new ArrayList<>(List.of(optionPick(sun.getParentFeature(), sun))));
+        Character c = created(draft);
+        assertThat(c.getPicks()).hasSize(1);
+        assertThat(c.getBackgroundReplacements()).hasSize(1);
+        return c;
+    }
+
+    @Test
+    void aReplacementSkillGetsARowAndCountsOnTheSheet() {
+        persistBackgrounds();
+        SkillDefinition insight = persistSkill("Insight", Ability.WIS, Set.of(CharacterSheetView.EXPLORATION));
+        SkillDefinition arcana = persistSkill("Arcana", Ability.INT, Set.of(CharacterSheetView.EXPLORATION));
+        Feature sun = backgroundWithDuplicateAndChoice(insight);
+        CharacterDraftDTO draft = withBackground(acolyteDraft());
+        draft.getBackground().setReplacements(new ArrayList<>(List.of(skillReplacement(insight, arcana))));
+        draft.setPicks(new ArrayList<>(List.of(optionPick(sun.getParentFeature(), sun))));
+
+        ResponseEntity<?> response = service.create(campaign.getId(), player.getId(), draft);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        CharacterDTO dto = (CharacterDTO) response.getBody();
+        assertThat(dto.getSkills()).filteredOn(skill -> skill.getSkillDefinitionId().equals(arcana.getId()))
+                .singleElement().satisfies(skill -> assertThat(skill.getProficiency()).isEqualTo(ProficencyLevel.FULL));
+        entityManager.flush();
+        entityManager.clear();
+        // The stored level stays NONE: the baseline must not outlive the replacement
+        // (the validator and the client add the current replacements themselves).
+        assertThat(load(player.getId(), dto.getId()).getProficientSkillIds()).doesNotContain(arcana.getId());
+    }
+
+    @Test
+    void unchangedReplacementsKeepTheirRows() {
+        persistBackgrounds();
+        SkillDefinition insight = persistSkill("Insight", Ability.WIS, Set.of(CharacterSheetView.EXPLORATION));
+        SkillDefinition arcana = persistSkill("Arcana", Ability.INT, Set.of(CharacterSheetView.EXPLORATION));
+        Feature sun = backgroundWithDuplicateAndChoice(insight);
+        Character c = acolyteWithPickAndReplacement(insight, arcana, sun);
+        Long rowId = c.getBackgroundReplacements().get(0).getId();
+
+        BackgroundDraftDTO same = chosen(acolyte);
+        same.setReplacements(new ArrayList<>(List.of(skillReplacement(insight, arcana))));
+        saveOk(c.getId(), same);
+
+        assertThat(reload(c.getId()).getBackgroundReplacements()).singleElement()
+                .satisfies(row -> assertThat(row.getId()).isEqualTo(rowId));
+    }
+
+    @Test
+    void switchingRemovesTheOldPicksAndReplacements() {
+        persistBackgrounds();
+        SkillDefinition insight = persistSkill("Insight", Ability.WIS, Set.of(CharacterSheetView.EXPLORATION));
+        SkillDefinition arcana = persistSkill("Arcana", Ability.INT, Set.of(CharacterSheetView.EXPLORATION));
+        Feature sun = backgroundWithDuplicateAndChoice(insight);
+        Character switched = acolyteWithPickAndReplacement(insight, arcana, sun);
+        Character cleared = acolyteWithPickAndReplacement(insight, arcana, sun);
+
+        // draft.picks null: "leave the picks alone" does not keep a gone background's.
+        CharacterDraftDTO toSage = withBackground(sageDraft());
+        assertThat(toSage.getPicks()).isNull();
+        assertThat(update(switched.getId(), toSage).getStatusCode()).isEqualTo(HttpStatus.OK);
+        CharacterDraftDTO toNone = withBackground(noBackground());
+        assertThat(update(cleared.getId(), toNone).getStatusCode()).isEqualTo(HttpStatus.OK);
+
+        assertThat(reload(switched.getId()).getPicks()).isEmpty();
+        assertThat(reload(switched.getId()).getBackgroundReplacements()).isEmpty();
+        assertThat(reload(cleared.getId()).getPicks()).isEmpty();
+        assertThat(reload(cleared.getId()).getBackgroundReplacements()).isEmpty();
+    }
+
+    @Test
+    void olderClientKeepsEverything() {
+        persistBackgrounds();
+        SkillDefinition insight = persistSkill("Insight", Ability.WIS, Set.of(CharacterSheetView.EXPLORATION));
+        SkillDefinition arcana = persistSkill("Arcana", Ability.INT, Set.of(CharacterSheetView.EXPLORATION));
+        Feature sun = backgroundWithDuplicateAndChoice(insight);
+        Character c = acolyteWithPickAndReplacement(insight, arcana, sun);
+        setGold(c.getId(), 4);
+
+        // No background, and picks that omit the background's.
+        for (boolean spellPicks : List.of(true, false)) {
+            CharacterDraftDTO draft = valid();
+            draft.setSpellPicks(spellPicks);
+            draft.setPicks(new ArrayList<>());
+            assertThat(update(c.getId(), draft).getStatusCode()).isEqualTo(HttpStatus.OK);
+
+            Character after = reload(c.getId());
+            assertThat(after.getLinkedBackground().getId()).isEqualTo(acolyte.getId());
+            assertThat(after.getBackground()).isEqualTo("Acolyte");
+            assertThat(after.getBackgroundReplacements()).hasSize(1);
+            assertThat(after.getPicks()).singleElement()
+                    .satisfies(pick -> assertThat(pick.getOptionFeature().getId()).isEqualTo(sun.getId()));
+            assertThat(after.getGold()).isEqualTo(4);
+            assertThat(rows(c.getId())).hasSize(6);
+            entityManager.clear();
+        }
+    }
+
+    // The rollback itself is proven on real transactions by
+    // NativeCharacterRoundTripTest.tooManySpellsStoresNothing; here: items and
+    // gold are not even reached, and the transaction is marked.
+    @Test
+    void rejectedSaveGrantsNothing() {
+        persistBackgrounds();
+        persistCasters();
+        Spell[] seven = {listed("Alarm", 1, wizard), listed("Shield", 1, wizard), listed("Sleep", 1, wizard),
+                listed("Grease", 1, wizard), listed("Web", 2, wizard), listed("Knock", 2, wizard), listed("Blur", 2, wizard)};
+        entityManager.flush();
+        CharacterDraftDTO base = casterDraft(spellEntry(wizard, 3));
+        base.getAbilities().put(Ability.INT, 16);
+        Character c = created(base);
+        setGold(c.getId(), 9);
+
+        CharacterDraftDTO draft = casterDraft(spellEntry(wizard, 3, seven));
+        draft.getAbilities().put(Ability.INT, 16);
+        draft.setBackground(acolyteDraft());
+        ResponseEntity<?> response = service.update(campaign.getId(), player.getId(), c.getId(), draft);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(transactionIsRollbackOnly()).isTrue();
+        assertThat(rows(c.getId())).isEmpty();
+        assertThat(characterRepository.findById(c.getId()).orElseThrow().getGold()).isEqualTo(9);
+    }
+
+    @Test
+    void backgroundFeaturesOnTheSheet() {
+        persistBackgrounds();
+        SkillDefinition insight = persistSkill("Insight", Ability.WIS, Set.of(CharacterSheetView.EXPLORATION));
+        SkillDefinition arcana = persistSkill("Arcana", Ability.INT, Set.of(CharacterSheetView.EXPLORATION));
+        Feature sun = backgroundWithDuplicateAndChoice(insight);
+        Character c = acolyteWithPickAndReplacement(insight, arcana, sun);
+
+        ResponseEntity<?> response = update(c.getId(), withBackground(chosen(acolyte)));
+
+        CharacterDTO dto = (CharacterDTO) response.getBody();
+        assertThat(dto.getBackgroundFeatures()).extracting(org.wolvitor.dtos.CharacterSheet.BackgroundFeatureDTO::getName,
+                        org.wolvitor.dtos.CharacterSheet.BackgroundFeatureDTO::getDescription)
+                .containsExactly(org.assertj.core.groups.Tuple.tuple("Temple Insight", "You read people."),
+                        org.assertj.core.groups.Tuple.tuple("Order of the Sun", "Sunlit."));
+
+        ResponseEntity<?> none = update(c.getId(), withBackground(noBackground()));
+        assertThat(((CharacterDTO) none.getBody()).getBackgroundFeatures()).isEmpty();
+    }
+
+    @Test
+    void editorDataOfAPdfOnlyBackgroundHasNoId() {
+        Character c = created(valid());
+        c.setBackground("Sailor");
+        entityManager.flush();
+        entityManager.clear();
+
+        BackgroundDraftDTO background = load(player.getId(), c.getId()).getBackground();
+
+        assertThat(background.getBackgroundId()).isNull();
+        assertThat(background.getReplacements()).isEmpty();
+        assertThat(background.getEquipmentItemIds()).isEmpty();
+    }
+
+    @Test
+    void editorDataCarriesTheStoredBackgroundText() {
+        Character c = created(valid());
+        c.setBackground("Sailor");
+        entityManager.flush();
+        entityManager.clear();
+
+        assertThat(load(player.getId(), c.getId()).getBackgroundText()).isEqualTo("Sailor");
     }
 }

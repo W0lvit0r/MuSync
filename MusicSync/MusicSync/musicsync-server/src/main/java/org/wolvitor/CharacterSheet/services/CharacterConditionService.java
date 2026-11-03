@@ -14,6 +14,7 @@ import org.wolvitor.CharacterSheet.entities.DefenseEntry;
 import org.wolvitor.CharacterSheet.repos.CharacterClassEntryRepository;
 import org.wolvitor.CharacterSheet.repos.CharacterFeatRepository;
 import org.wolvitor.CharacterSheet.repos.CharacterRepository;
+import org.wolvitor.Classes.entities.Background;
 import org.wolvitor.Classes.entities.ConditionEffect;
 import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.entities.Passive;
@@ -177,7 +178,8 @@ public class CharacterConditionService {
         List<FeatureGrant> featGrants = featGrants(character, linkedEntries, totalLevel, picks);
         List<FeatureGrant> unsorted = Stream.concat(Stream.concat(
                                 linkedEntries.stream().flatMap(classEntry -> featuresOf(classEntry, picks)),
-                                speciesGrants(species, totalLevel, picks)),
+                                Stream.concat(speciesGrants(species, totalLevel, picks),
+                                        backgroundGrants(character.getLinkedBackground(), picks))),
                         featGrants.stream())
                 .toList();
         Map<Long, List<Passive>> passivesByFeatureId = passivesByFeatureId(linkedEntries, species, unsorted);
@@ -213,6 +215,16 @@ public class CharacterConditionService {
         }
         return ActiveFeatureResolver.speciesFeatures(species, totalLevel.getAsInt(), picks)
                 .map(feature -> new FeatureGrant(species.getName(), feature));
+    }
+
+    // Part C2: the linked background's granted parts and picked options. Their
+    // ids reach the passives query through the grants, as a feat's do.
+    private static Stream<FeatureGrant> backgroundGrants(Background background, PickIndex picks) {
+        if (background == null) {
+            return Stream.empty();
+        }
+        return ActiveFeatureResolver.backgroundFeatures(background, picks)
+                .map(feature -> new FeatureGrant(background.getName(), feature));
     }
 
     // A second query, deliberately not folded into

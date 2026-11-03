@@ -124,7 +124,7 @@ public class CharacterInventoryService {
             }
         } else {
             InventoryItem stack = inventoryItemRepository
-                    .findFirstByCharacterIdAndCatalogItem_IdAndStackableTrue(characterId, item.getId())
+                    .findFirstByCharacterIdAndCatalogItem_IdAndStackableTrueAndFromBackgroundFalse(characterId, item.getId())
                     .orElseGet(() -> newEntry(character, item, 0));
             stack.setQuantity(stack.getQuantity() + request.getQuantity());
             inventoryItemRepository.save(stack);
@@ -186,6 +186,7 @@ public class CharacterInventoryService {
             entry.setCharacterId(null);
             entry.setUserId(InventoryItem.PARTY_USER_ID);
             entry.setAttuned(false);
+            entry.setFromBackground(false);
             inventoryItemRepository.save(entry);
         } else {
             takeFrom(entry, request.getQuantity());

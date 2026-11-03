@@ -1,8 +1,10 @@
 package org.wolvitor.CharacterSheet.derived;
 
+import org.wolvitor.CharacterSheet.entities.CharacterBackgroundReplacement;
 import org.wolvitor.CharacterSheet.entities.CharacterFeat;
 import org.wolvitor.CharacterSheet.entities.CharacterFeatPick;
 import org.wolvitor.CharacterSheet.entities.Class;
+import org.wolvitor.Classes.entities.Background;
 import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.entities.Species;
 import org.wolvitor.Classes.services.FeatFeatures;
@@ -96,8 +98,42 @@ public final class ActiveFeatureResolver {
                 .sum());
     }
 
-    public static List<ActiveFeature> resolve(List<Class> entries, Species species, List<CharacterFeat> feats,
-                                              PickIndex picks) {
+    // Part C2: the linked background's granted parts and picked options. Every
+    // part is at level 1 (C1 P3), so no total level is needed to reach them.
+    public static Stream<Feature> backgroundFeatures(Background background, PickIndex picks) {
+        if (background == null) {
+            return Stream.empty();
+        }
+        return activeFeatures(new CharacterChoices.Source(CharacterChoices.Owner.BACKGROUND, background.getName(),
+                background.getFeatures() == null ? List.of() : background.getFeatures(), 1, false), picks);
+    }
+
+    // Part C2 P4: each replacement row grants its proficiency while the
+    // background is linked. Without a background the rows are never loaded.
+    public static List<PassiveEffects.Grant> replacementGrants(Background background,
+                                                               List<CharacterBackgroundReplacement> rows) {
+        if (background == null || rows == null || rows.isEmpty()) {
+            return List.of();
+        }
+        // A grant's source is only ever bookkeeping: a replacement has no feature of its own.
+        Feature replacement = new Feature();
+        replacement.setName(background.getName());
+        ActiveFeature source = new ActiveFeature(replacement, background.getName(), 1, false);
+        List<PassiveEffects.Grant> result = new ArrayList<>();
+        for (CharacterBackgroundReplacement row : rows) {
+            if (row.getReplacementSkill() != null) {
+                result.add(new PassiveEffects.Grant(source, ProficiencyCategory.SKILL, null,
+                        row.getReplacementSkill(), ProficencyLevel.FULL));
+            } else if (row.getReplacementTool() != null) {
+                result.add(new PassiveEffects.Grant(source, ProficiencyCategory.TOOL, row.getReplacementTool(),
+                        null, null));
+            }
+        }
+        return result;
+    }
+
+    public static List<ActiveFeature> resolve(List<Class> entries, Species species, Background background,
+                                              List<CharacterFeat> feats, PickIndex picks) {
         int total = totalLevel(entries);
         List<ActiveFeature> result = new ArrayList<>();
         for (Class entry : entries) {
@@ -106,6 +142,8 @@ public final class ActiveFeatureResolver {
         }
         speciesFeatures(species, total, picks)
                 .forEach(feature -> result.add(new ActiveFeature(feature, species.getName(), total, false)));
+        backgroundFeatures(background, picks)
+                .forEach(feature -> result.add(new ActiveFeature(feature, background.getName(), total, false)));
         for (CharacterFeat row : feats) {
             if (row.getFeat() != null) {
                 FeatFeatures.grantedFeatures(row)
@@ -117,8 +155,8 @@ public final class ActiveFeatureResolver {
 
     // B9: every proficiency pick of an open choice is a grant. Source name and
     // level basis follow the choice's owner, as for granted features.
-    public static List<PassiveEffects.Grant> pickGrants(List<Class> entries, Species species, int totalLevel,
-                                                        PickIndex picks) {
+    public static List<PassiveEffects.Grant> pickGrants(List<Class> entries, Species species, Background background,
+                                                        int totalLevel, PickIndex picks) {
         if (!picks.hasProficiencies()) {
             return List.of();
         }
@@ -132,6 +170,10 @@ public final class ActiveFeatureResolver {
         if (species != null) {
             addPickGrants(CharacterChoices.open(CharacterChoices.sources(List.of(), species, totalLevel), picks),
                     picks, species.getName(), result);
+        }
+        if (background != null) {
+            addPickGrants(CharacterChoices.open(CharacterChoices.sources(List.of(), null, background, totalLevel), picks),
+                    picks, background.getName(), result);
         }
         return result;
     }
