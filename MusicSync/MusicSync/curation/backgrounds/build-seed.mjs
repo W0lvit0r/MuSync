@@ -47,6 +47,8 @@ const approved = new Set(decisions.approved ?? []);
 
 // ToolProficiency constant -> display name ("DISGUISE_KIT" -> "Disguise Kit").
 const TOOLS = new Map([...toolEnum.matchAll(/^\s*([A-Z_]+)\("([^"]+)"\)/gm)].map((m) => [m[1], m[2]]));
+// How a tool reads in the "You have proficiency with ..." sentence when "the <name>" doesn't.
+const TOOL_PHRASE = { VEHICLES_LAND: "land vehicles", VEHICLES_WATER: "water vehicles" };
 const PHB_SKILLS = new Set(["Acrobatics", "Animal Handling", "Arcana", "Athletics", "Deception", "History", "Insight",
   "Intimidation", "Investigation", "Medicine", "Nature", "Perception", "Performance", "Persuasion", "Religion",
   "Sleight of Hand", "Stealth", "Survival"]);
@@ -169,7 +171,7 @@ function authoredEntry(fin) {
       sourceKey: `${key}.tool-proficiencies`, name: "Tool Proficiencies", kind: "GRANTED",
       description: names.join(", "), selection: null,
       passives: [{
-        name: "Tool Proficiencies", description: `You have proficiency with ${andList(names.map((n) => `the ${n.toLowerCase()}`))}.`,
+        name: "Tool Proficiencies", description: `You have proficiency with ${andList(tools.map((t, i) => TOOL_PHRASE[t] ?? `the ${names[i].toLowerCase()}`))}.`,
         modifications: [], conditions: [], spells: [],
         proficiencies: tools.map((value) => ({ category: "TOOL", value, skill: null, level: null, firstClassOnly: false })),
       }],

@@ -152,7 +152,7 @@ Seeded as global GENERAL_ITEM / GEAR / COMMON, not attunable. The PHB's equipmen
 **Enum / model gaps**
 - **J1 Vehicles — resolved.** `ToolProficiency` gained `VEHICLES_LAND` / `VEHICLES_WATER` (V45 widens the CHECK); Folk Hero and Soldier grant Vehicles (Land), Sailor Vehicles (Water).
 - **J2 Gaming sets — resolved.** `ToolProficiency` gained `DRAGONCHESS_SET` / `THREE_DRAGON_ANTE_SET` (named as V9's items); Criminal's, Noble's and Soldier's gaming-set choices offer all four sets.
-- **J3 Seed shape.** The seed's `Selection` gained `allowedValues` (tool choices need a list). Acolyte's language choice carries `[]`; its data is otherwise byte-identical, version still 1.
+- **J3 Seed shape.** The seed's `Selection` gained `allowedValues` (tool choices need a list). Acolyte's language choice carries `[]`.
 
 **Item mappings**
 - **J4** Outlander's "staff" → V8 **Quarterstaff** (weapon), not V9's arcane-focus *Staff*.
