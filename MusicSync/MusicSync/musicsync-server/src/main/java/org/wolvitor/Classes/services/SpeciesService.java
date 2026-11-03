@@ -40,6 +40,7 @@ public class SpeciesService {
     private final CharacterRepository characterRepository;
     private final SpeciesCatalog catalog;
     private final FeatureTreeOperations featureTree;
+    private final PickedPartGuards pickedPartGuards;
     private final ActionPassiveRules actionPassiveRules;
 
     public ResponseEntity<?> listTree(Long campaignId, Long userId) {
@@ -188,13 +189,21 @@ public class SpeciesService {
                                          FeatureRequestDTO request) {
         return onWritable(campaignId, userId, speciesId, HttpStatus.OK,
                 () -> featureTree.validateFeatureRequest(request),
-                species -> featureTree.editFeature(species, featureId, request));
+                species -> {
+                    ResponseEntity<?> narrowing = pickedPartGuards.narrowingProblem(species, featureId, request);
+                    return narrowing != null ? narrowing : featureTree.editFeature(species, featureId, request);
+                });
     }
 
+    // A picked part, or one holding a picked option, can't go: character_picks
+    // would cascade, silently deleting the characters' picks.
     @Transactional
     public ResponseEntity<?> removeFeature(Long campaignId, Long userId, Long speciesId, Long featureId) {
         return onWritable(campaignId, userId, speciesId, HttpStatus.OK, () -> null,
-                species -> featureTree.removeFeature(species, featureId));
+                species -> {
+                    ResponseEntity<?> picked = pickedPartGuards.removalProblem(species, featureId);
+                    return picked != null ? picked : featureTree.removeFeature(species, featureId);
+                });
     }
 
     @Transactional

@@ -77,6 +77,13 @@ public class Character {
     @OrderBy("id ASC")
     private List<CharacterBackgroundReplacement> backgroundReplacements = new ArrayList<>();
 
+    // V46: the backgrounds this character has received gold from. A
+    // background's gold comes only the first time the character takes it.
+    @ElementCollection
+    @CollectionTable(name = "character_background_gold", joinColumns = @JoinColumn(name = "character_id"))
+    @Column(name = "background_id", nullable = false)
+    private Set<Long> goldBackgroundIds = new HashSet<>();
+
     private String height;
     private String weight;
 

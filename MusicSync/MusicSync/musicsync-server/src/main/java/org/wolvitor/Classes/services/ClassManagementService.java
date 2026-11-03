@@ -89,6 +89,9 @@ public class ClassManagementService {
     // D4: createClass's back-link changes an imported character's active
     // features, so its "Imported adjustment" rows are re-targeted.
     private final ImportAdjustmentService importAdjustmentService;
+    // editFeature/removeFeature: a part characters picked can't be removed or
+    // narrowed (shared with subclasses, species and backgrounds).
+    private final PickedPartGuards pickedPartGuards;
 
     public ResponseEntity<?> listClasses(Long campaignId, Long userId) {
         Optional<Campaign> campaignOptional = campaignRepository.findById(campaignId);
@@ -558,6 +561,8 @@ public class ClassManagementService {
                 classSpellBudgetRepository.findByCharacterClass_IdAndSubclassIsNull(characterClass.getId())));
     }
 
+    // Transactional so the pick guard and the edit see one state.
+    @Transactional
     public ResponseEntity<?> editFeature(Long campaignId, Long userId, Long classId, Long featureId, FeatureRequestDTO request) {
         Optional<Campaign> campaignOptional = campaignRepository.findById(campaignId);
         if (campaignOptional.isEmpty()) {
@@ -576,7 +581,10 @@ public class ClassManagementService {
             return ResponseEntity.notFound().build();
         }
         CharacterClass characterClass = classOptional.get();
-        ResponseEntity<?> error = featureTree.editFeature(characterClass, featureId, request);
+        ResponseEntity<?> error = pickedPartGuards.narrowingProblem(characterClass, featureId, request);
+        if (error == null) {
+            error = featureTree.editFeature(characterClass, featureId, request);
+        }
         if (error != null) {
             return error;
         }
@@ -585,6 +593,8 @@ public class ClassManagementService {
                 classSpellBudgetRepository.findByCharacterClass_IdAndSubclassIsNull(characterClass.getId())));
     }
 
+    // A picked part, or one holding a picked option or an attached feat, can't go.
+    @Transactional
     public ResponseEntity<?> removeFeature(Long campaignId, Long userId, Long classId, Long featureId) {
         Optional<Campaign> campaignOptional = campaignRepository.findById(campaignId);
         if (campaignOptional.isEmpty()) {
@@ -599,7 +609,10 @@ public class ClassManagementService {
             return ResponseEntity.notFound().build();
         }
         CharacterClass characterClass = classOptional.get();
-        ResponseEntity<?> error = featureTree.removeFeature(characterClass, featureId);
+        ResponseEntity<?> error = pickedPartGuards.removalProblem(characterClass, featureId);
+        if (error == null) {
+            error = featureTree.removeFeature(characterClass, featureId);
+        }
         if (error != null) {
             return error;
         }

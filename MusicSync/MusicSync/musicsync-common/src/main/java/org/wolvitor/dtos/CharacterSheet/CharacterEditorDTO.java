@@ -79,4 +79,7 @@ public class CharacterEditorDTO {
     // Part C2: the stored background text (the PDF's, or the linked background's
     // name); read-only in the editor, shown while nothing is linked.
     private String backgroundText;
+    // The backgrounds the character has received gold from (sorted ids):
+    // switching back to one of them adds its items but no gold.
+    private List<Long> backgroundsWithGold = new ArrayList<>();
 }

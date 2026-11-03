@@ -37,7 +37,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 @DataJpaTest
 @Import({ClassManagementService.class, SubclassCatalog.class, FeatureTreeOperations.class,
         ActionPassiveRules.class, ClassCopier.class, org.wolvitor.CharacterSheet.services.ImportAdjustmentService.class,
-        org.wolvitor.CharacterSheet.derived.SheetCalculator.class})
+        org.wolvitor.CharacterSheet.derived.SheetCalculator.class, PickedPartGuards.class, FeatPickRules.class,
+        org.wolvitor.Spells.services.ClassSpellLists.class})
 class EffectiveSetChangeGuardTest {
 
     @Autowired

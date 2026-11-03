@@ -77,20 +77,27 @@ class ClassManagementServiceIntegrationTest {
     @Autowired
     private org.wolvitor.Classes.repos.SubclassRepository subclassRepository;
     @Autowired
+    private org.wolvitor.CharacterSheet.repos.CharacterPickRepository characterPickRepository;
+    @Autowired
+    private org.wolvitor.CharacterSheet.repos.CharacterFeatRepository characterFeatRepository;
+    @Autowired
     private EntityManager entityManager;
 
     private ClassManagementService service() {
         ActionPassiveRules rules = new ActionPassiveRules(actionRepository, modificationEffectRepository,
                 conditionEffectRepository, spellEffectRepository, skillDefinitionRepository, spellRepository, proficiencyEffectRepository);
         SubclassCatalog catalog = new SubclassCatalog(subclassRepository, characterClassRepository, characterClassEntryRepository);
+        FeatureTreeOperations featureTree = new FeatureTreeOperations(featureRepository, actionRepository,
+                passiveRepository, rules, catalog, skillDefinitionRepository, characterClassRepository);
         return new ClassManagementService(characterClassRepository, featureRepository, actionRepository,
                 campaignRepository, spellListRepository, passiveRepository, characterClassEntryRepository,
-                classSpellBudgetRepository, rules, new ClassCopier(),
-                new FeatureTreeOperations(featureRepository, actionRepository, passiveRepository, rules,
-                        catalog, skillDefinitionRepository, characterClassRepository),
+                classSpellBudgetRepository, rules, new ClassCopier(), featureTree,
                 subclassRepository, catalog,
                 new org.wolvitor.CharacterSheet.services.ImportAdjustmentService(
-                        new org.wolvitor.CharacterSheet.derived.SheetCalculator()));
+                        new org.wolvitor.CharacterSheet.derived.SheetCalculator()),
+                new PickedPartGuards(characterPickRepository, characterFeatRepository, featureTree,
+                        new FeatPickRules(spellRepository, new org.wolvitor.Spells.services.ClassSpellLists(
+                                spellListRepository, characterClassRepository))));
     }
 
     @Test

@@ -42,7 +42,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 // BackgroundCatalog's visibility and name rules.
 @DataJpaTest
 @Import({BackgroundService.class, BackgroundCatalog.class, FeatureTreeOperations.class, ActionPassiveRules.class,
-        SubclassCatalog.class, FeatPickRules.class, org.wolvitor.Spells.services.ClassSpellLists.class})
+        SubclassCatalog.class, FeatPickRules.class, org.wolvitor.Spells.services.ClassSpellLists.class,
+        PickedPartGuards.class})
 class BackgroundServiceTest {
 
     @Autowired private TestEntityManager entityManager;

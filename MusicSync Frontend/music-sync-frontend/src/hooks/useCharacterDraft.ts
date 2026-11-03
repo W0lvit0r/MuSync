@@ -200,10 +200,13 @@ export function useCharacterDraft(campaignId: number, characterId: number | null
   // B6: what trimPicks and trimFeats dropped from the stored draft when the editor loaded.
   const [loadNotices, setLoadNotices] = useState<string[]>([]);
   // C2: the stored character's linked background (null when creating or without
-  // a link); items and gold are granted only when the saved background differs.
+  // a link); items and gold are granted only when the saved background differs
+  // (gold only for a background not in backgroundsWithGold).
   const [originalBackgroundId, setOriginalBackgroundId] = useState<number | null>(null);
   // C2: the stored background text, shown while nothing is linked.
   const [backgroundText, setBackgroundText] = useState<string | null>(null);
+  // The backgrounds the stored character has received gold from (none when creating).
+  const [backgroundsWithGold, setBackgroundsWithGold] = useState<number[]>([]);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -255,6 +258,7 @@ export function useCharacterDraft(campaignId: number, characterId: number | null
           setSpellContext(loadedSpellContext);
           setOriginalBackgroundId(loaded.background?.backgroundId ?? null);
           setBackgroundText(editorData.backgroundText ?? null);
+          setBackgroundsWithGold(editorData.backgroundsWithGold ?? []);
           setDraftState(trimmed.draft);
           setLoadNotices(trimmed.notices);
           setOriginalAbilities(loaded.abilities);
@@ -365,6 +369,7 @@ export function useCharacterDraft(campaignId: number, characterId: number | null
     loadNotices,
     originalBackgroundId,
     backgroundText,
+    backgroundsWithGold,
     removeAdjustment,
     saving,
     save,

@@ -18,6 +18,9 @@ export interface BackgroundTabProps {
   imported: boolean;
   // The stored background text (a PDF's); shown while nothing is linked.
   backgroundText: string | null;
+  // The backgrounds the stored character has received gold from; their gold
+  // is not added again.
+  backgroundsWithGold: number[];
   pickContext: PickContext;
   onChange: (change: DraftUpdate) => void;
 }
@@ -34,7 +37,7 @@ const equal = (a: BackgroundReplacement, b: BackgroundReplacement) =>
 // replace the skills and tools it gives that the character already has. The
 // rules live in backgrounds.ts.
 export default function BackgroundTab({
-  draft, catalog, errors, originalBackgroundId, imported, backgroundText, pickContext, onChange,
+  draft, catalog, errors, originalBackgroundId, imported, backgroundText, backgroundsWithGold, pickContext, onChange,
 }: BackgroundTabProps) {
   const backgroundError = errorFor(errors, "background.backgroundId");
   const chosen = backgroundOf(draft, catalog);
@@ -71,6 +74,7 @@ export default function BackgroundTab({
             errors={errors}
             originalBackgroundId={originalBackgroundId}
             imported={imported}
+            goldReceived={backgroundsWithGold.includes(chosen.id)}
             pickContext={pickContext}
             onChange={onChange}
           />
@@ -103,13 +107,16 @@ export default function BackgroundTab({
   );
 }
 
-function ChosenBackground({ background, draft, catalog, errors, originalBackgroundId, imported, pickContext, onChange }: {
+function ChosenBackground({
+  background, draft, catalog, errors, originalBackgroundId, imported, goldReceived, pickContext, onChange,
+}: {
   background: CatalogBackground;
   draft: CharacterDraft;
   catalog: CharacterCatalog;
   errors: DraftFieldError[];
   originalBackgroundId: number | null;
   imported: boolean;
+  goldReceived: boolean;
   pickContext: PickContext;
   onChange: (change: DraftUpdate) => void;
 }) {
@@ -127,7 +134,12 @@ function ChosenBackground({ background, draft, catalog, errors, originalBackgrou
       <Equipment
         background={background} draft={draft} errors={errors} grantsItems={grantsItems} onChange={onChange}
       />
-      {background.gold > 0 && <p className="mt-3 text-sm text-[#EDEDED]">Gold: {background.gold} gp</p>}
+      {/* Owner ruling: a background's gold comes only the first time the character takes it. */}
+      {background.gold > 0 && (
+        <p className="mt-3 text-sm text-[#EDEDED]">
+          {`Gold: ${background.gold} gp${goldReceived ? " (already received once; not added again)" : ""}`}
+        </p>
+      )}
     </>
   );
 }

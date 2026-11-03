@@ -50,7 +50,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 // SubclassService: the DM subclass CRUD routes (Subclasses D8-D13, A2),
 // built on SubclassCatalog's effective-set and name rules.
 @DataJpaTest
-@Import({SubclassService.class, SubclassCatalog.class, FeatureTreeOperations.class, ActionPassiveRules.class})
+@Import({SubclassService.class, SubclassCatalog.class, FeatureTreeOperations.class, ActionPassiveRules.class,
+        PickedPartGuards.class, FeatPickRules.class, org.wolvitor.Spells.services.ClassSpellLists.class})
 class SubclassServiceTest {
 
     @Autowired

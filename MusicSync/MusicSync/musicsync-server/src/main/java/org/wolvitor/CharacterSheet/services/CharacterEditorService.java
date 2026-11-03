@@ -461,6 +461,7 @@ public class CharacterEditorService {
         dto.setSize(c.getSize());
         dto.setBackground(backgroundDraft(c));
         dto.setBackgroundText(c.getBackground());
+        dto.setBackgroundsWithGold(c.getGoldBackgroundIds().stream().sorted().toList());
         dto.setAdjustments(adjustmentRows(c));
         dto.setPicks(pickDrafts(c));
         dto.setProficientSkillIds(CharacterChoices.proficientBaseline(c).stream().sorted().toList());
@@ -788,7 +789,8 @@ public class CharacterEditorService {
 
     // Owner rulings: items and gold come only with the Finish that sets or
     // changes the background, and only on a native character (an imported one's
-    // inventory is never touched). A switch or a clear removes what is left of
+    // inventory is never touched); the gold only the first time the character
+    // takes that background. A switch or a clear removes what is left of
     // the old rows and keeps all coins. Runs after every check, so a rejected
     // save never gets here. linkedBefore: the stored link before applyDraft.
     private void applyBackgroundItems(Character character, CharacterDraftDTO draft, Long linkedBefore) {
@@ -810,7 +812,9 @@ public class CharacterEditorService {
             Long chosen = background.getEquipmentItemIds() == null ? null : background.getEquipmentItemIds().get(i);
             grantItem(character, row, chosen);
         }
-        if (linked.getGold() > 0) {
+        // Owner ruling (V46): the gold only the first time the character takes
+        // this background, so switching back and forth cannot farm it.
+        if (character.getGoldBackgroundIds().add(linked.getId()) && linked.getGold() > 0) {
             character.setGold((character.getGold() == null ? 0 : character.getGold()) + linked.getGold());
         }
     }

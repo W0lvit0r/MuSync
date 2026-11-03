@@ -17,6 +17,11 @@ public interface CharacterFeatRepository extends JpaRepository<CharacterFeat, Lo
             + " group by cf.character.id having count(cf) > 1")
     List<Long> findCharacterIdsHoldingFeatMoreThanOnce(@Param("featId") Long featId);
 
+    // A FEAT choice is "picked" by the feat rows attached to it (B2b F1).
+    boolean existsByChoiceFeature_IdIn(java.util.Collection<Long> featureIds);
+
+    List<CharacterFeat> findByChoiceFeature_Id(Long featureId);
+
     // D18: the sheet's feats in one statement, feat included. The feat's
     // features, options and the rows' picks then come in one SUBSELECT per
     // level, never one query per feat (InventoryListQueryCountTest).

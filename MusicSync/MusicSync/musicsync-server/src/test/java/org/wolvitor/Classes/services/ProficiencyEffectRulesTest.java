@@ -101,7 +101,9 @@ class ProficiencyEffectRulesTest {
                 new FeatureTreeOperations(featureRepository, actionRepository, passiveRepository, rules, catalog, skillDefinitionRepository, characterClassRepository),
                 subclassRepository, catalog,
                 new org.wolvitor.CharacterSheet.services.ImportAdjustmentService(
-                        new org.wolvitor.CharacterSheet.derived.SheetCalculator()));
+                        new org.wolvitor.CharacterSheet.derived.SheetCalculator()),
+                // No picks in these unit tests: the guard finds no problem.
+                org.mockito.Mockito.mock(PickedPartGuards.class));
     }
 
     private Passive passive;

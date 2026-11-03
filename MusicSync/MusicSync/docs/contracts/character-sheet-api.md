@@ -785,7 +785,9 @@ Request body (`CharacterDraftDTO`):
   - Items and gold: only on the save that sets or changes the background, and
     only on a character that was not imported. What is left of the old
     background's inventory rows is removed; all coins stay; the new background's
-    items and gold are added. A fixed row (one item) is always granted, whatever
+    items are added, and its gold only the first time the character takes that
+    background (V46 records it; switching back, or clearing and picking it
+    again, adds no gold). A fixed row (one item) is always granted, whatever
     its `equipmentItemIds` entry says; a choice row with `null` grants nothing. An
     attunable item gets one entry per copy. Inventory entries a background granted
     never stack with others: the player's own stack of that item is a second entry
@@ -945,13 +947,17 @@ derived values). Only the character's owner or the campaign's DM.
     "replacements": [ { "replacedSkillId": 1, "replacedTool": null, "replacementSkillId": 5, "replacementTool": null } ],
     "equipmentItemIds": []
   },
-  "backgroundText": "Sailor"
+  "backgroundText": "Sailor",
+  "backgroundsWithGold": [2]
 }
 ```
 
 - `backgroundText` (Part C2) is the stored background text: the PDF's, or the
   linked background's name. Read-only in the editor; shown while nothing is
   linked.
+- `backgroundsWithGold` (V46) lists, sorted, the ids of the backgrounds the
+  character has received gold from; picking one of them again adds its items
+  but no gold. Always `[]` for an imported character.
 - `proficientSkillIds` does not include replacement skills: they count only
   while the background is linked, so the client adds `background.replacements`.
 - `background` (Part C2) is the linked background and its replacements;

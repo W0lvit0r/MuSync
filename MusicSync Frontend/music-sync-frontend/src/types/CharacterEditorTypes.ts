@@ -311,6 +311,9 @@ export interface CharacterEditorData extends CharacterDraft {
   // C2: the stored background text (the PDF's, or the linked background's
   // name); shown while nothing is linked. Optional for older payloads.
   backgroundText?: string | null;
+  // The backgrounds the character has received gold from: switching back to
+  // one adds its items but no gold. Optional for older payloads.
+  backgroundsWithGold?: number[];
 }
 
 export const ALIGNMENTS: AlignmentEnum[] = [

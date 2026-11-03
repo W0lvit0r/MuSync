@@ -117,12 +117,17 @@ public class FeatureTreeOperations {
         if (request.getKind() != FeatureKind.CHOICE || request.getSpellClassId() == null) {
             return operation.apply(null);
         }
-        Optional<CharacterClass> found = characterClassRepository.findById(request.getSpellClassId())
-                .filter(c -> c.isGlobal() || Objects.equals(c.getCampaignId(), root.getCampaignId()));
+        Optional<CharacterClass> found = resolveSpellClass(root, request.getSpellClassId());
         if (found.isEmpty()) {
             return badRequest("spellClassId must be a global class or a class of this campaign");
         }
         return operation.apply(found.get());
+    }
+
+    // withSpellClass's lookup: a global class or one of the root's campaign.
+    public Optional<CharacterClass> resolveSpellClass(FeatureRoot root, Long spellClassId) {
+        return characterClassRepository.findById(spellClassId)
+                .filter(c -> c.isGlobal() || Objects.equals(c.getCampaignId(), root.getCampaignId()));
     }
 
     // spellClass: the resolved spellClassId of a Spells Selection (see

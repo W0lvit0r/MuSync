@@ -9,7 +9,13 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.wolvitor.CharacterSheet.entities.Character;
+import org.wolvitor.CharacterSheet.entities.CharacterPick;
+import org.wolvitor.CharacterSheet.entities.SkillDefinition;
 import org.wolvitor.Classes.entities.Feature;
+import org.wolvitor.dtos.Classes.OptionRequestDTO;
+import org.wolvitor.dtos.Classes.PickCountRowDTO;
+import org.wolvitor.enums.ProficiencyCategory;
+import org.wolvitor.enums.SelectionType;
 import org.wolvitor.Classes.entities.Species;
 import org.wolvitor.Classes.repos.SpeciesRepository;
 import org.wolvitor.common.entitites.Campaign;
@@ -35,7 +41,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 // built on SpeciesCatalog's visibility, leaf and name rules.
 @DataJpaTest
 @Import({SpeciesService.class, SpeciesCatalog.class, FeatureTreeOperations.class, ActionPassiveRules.class,
-        SubclassCatalog.class})
+        SubclassCatalog.class, PickedPartGuards.class, FeatPickRules.class,
+        org.wolvitor.Spells.services.ClassSpellLists.class})
 class SpeciesServiceTest {
 
     @Autowired private TestEntityManager entityManager;
@@ -331,6 +338,183 @@ class SpeciesServiceTest {
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(message(response)).isEqualTo("a species can't have a Subclass Selection feature");
+    }
+
+    // --- picked parts (BackgroundService's guards, shared through PickedPartGuards) ---
+
+    private static FeatureRequestDTO choice(SelectionType type, int picks) {
+        FeatureRequestDTO request = new FeatureRequestDTO();
+        request.setKind(FeatureKind.CHOICE);
+        request.setName("Pick");
+        request.setLevel(1);
+        request.setDescription("d");
+        request.setSelectionType(type);
+        request.setPickCounts(List.of(new PickCountRowDTO(1, picks)));
+        return request;
+    }
+
+    private static FeatureRequestDTO languages(int picks, String... allowed) {
+        FeatureRequestDTO request = choice(SelectionType.PROFICIENCY, picks);
+        request.setProficiencyCategory(ProficiencyCategory.LANGUAGE);
+        request.setAllowedValues(List.of(allowed));
+        return request;
+    }
+
+    private Long addChoice(Species species, FeatureRequestDTO request) {
+        ResponseEntity<?> response = service.addFeature(campaign.getId(), dm.getId(), species.getId(), request);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        List<FeatureDTO> features = ((SpeciesDTO) response.getBody()).getFeatures();
+        return features.get(features.size() - 1).getId();
+    }
+
+    private Character persistCharacter(Species species) {
+        Character character = new Character();
+        character.setCampaignId(campaign.getId());
+        character.setOwnerId(dm.getId());
+        character.setName("PC");
+        character.setLinkedSpecies(species);
+        entityManager.persist(character);
+        return character;
+    }
+
+    private long pickCount() {
+        return entityManager.getEntityManager().createQuery("SELECT count(p) FROM CharacterPick p", Long.class)
+                .getSingleResult();
+    }
+
+    @Test
+    void pickedPartsAreGuarded() {
+        Species own = persist(campaign.getId(), null, "Goblin (Nox)");
+        Long languageId = addChoice(own, languages(2, "ELVISH", "DWARVISH", "GIANT"));
+        Feature languageChoice = entityManager.find(Feature.class, languageId);
+        Character character = persistCharacter(own);
+        character.getPicks().add(CharacterPick.value(character, languageChoice, "ELVISH"));
+        character.getPicks().add(CharacterPick.value(character, languageChoice, "DWARVISH"));
+        entityManager.flush();
+
+        // Removing the picked choice.
+        ResponseEntity<?> removed = service.removeFeature(campaign.getId(), dm.getId(), own.getId(), languageId);
+        assertThat(removed.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(message(removed)).isEqualTo("a character has picked 'Pick' or something inside it; it can't be deleted");
+
+        // Taking a picked value off the allowed list.
+        ResponseEntity<?> narrowed = service.editFeature(campaign.getId(), dm.getId(), own.getId(), languageId,
+                languages(2, "DWARVISH", "GIANT"));
+        assertThat(narrowed.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(message(narrowed)).isEqualTo("a character picked 'ELVISH' for 'Pick'; keep it in the allowed list");
+
+        // Fewer picks than a character made.
+        ResponseEntity<?> fewer = service.editFeature(campaign.getId(), dm.getId(), own.getId(), languageId,
+                languages(1, "ELVISH", "DWARVISH"));
+        assertThat(fewer.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(message(fewer)).isEqualTo("a character made 2 picks for 'Pick'; it can't allow fewer");
+
+        // Another category.
+        FeatureRequestDTO tools = languages(2);
+        tools.setProficiencyCategory(ProficiencyCategory.TOOL);
+        assertThat(service.editFeature(campaign.getId(), dm.getId(), own.getId(), languageId, tools).getStatusCode())
+                .isEqualTo(HttpStatus.CONFLICT);
+
+        // An edit that keeps every pick is fine; an open list keeps them too.
+        assertThat(service.editFeature(campaign.getId(), dm.getId(), own.getId(), languageId,
+                languages(2, "ELVISH", "DWARVISH")).getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(service.editFeature(campaign.getId(), dm.getId(), own.getId(), languageId,
+                languages(2)).getStatusCode()).isEqualTo(HttpStatus.OK);
+        entityManager.flush();
+        assertThat(pickCount()).isEqualTo(2);
+    }
+
+    @Test
+    void pickedOptionsAndSkillsAreGuarded() {
+        Species own = persist(campaign.getId(), null, "Goblin (Nox)");
+        Long choiceId = addChoice(own, choice(SelectionType.OPTIONS, 1));
+        OptionRequestDTO option = new OptionRequestDTO();
+        option.setName("Kept");
+        option.setDescription("d");
+        service.addOption(campaign.getId(), dm.getId(), own.getId(), choiceId, option);
+        option.setName("Free");
+        service.addOption(campaign.getId(), dm.getId(), own.getId(), choiceId, option);
+        entityManager.flush();
+        Feature optionChoice = entityManager.find(Feature.class, choiceId);
+        Feature kept = optionChoice.getOptions().get(0);
+        Feature free = optionChoice.getOptions().get(1);
+
+        SkillDefinition insight = entityManager.persist(new SkillDefinition());
+        SkillDefinition religion = entityManager.persist(new SkillDefinition());
+        FeatureRequestDTO skills = choice(SelectionType.PROFICIENCY, 1);
+        skills.setProficiencyCategory(ProficiencyCategory.SKILL);
+        skills.setAllowedSkillIds(List.of(insight.getId(), religion.getId()));
+        Long skillChoiceId = addChoice(own, skills);
+        Character character = persistCharacter(own);
+        character.getPicks().add(CharacterPick.option(character, optionChoice, kept));
+        character.getPicks().add(CharacterPick.skill(character,
+                entityManager.find(Feature.class, skillChoiceId), insight));
+        entityManager.flush();
+
+        assertThat(service.removeFeature(campaign.getId(), dm.getId(), own.getId(), kept.getId()).getStatusCode())
+                .isEqualTo(HttpStatus.CONFLICT);
+        // The choice holding a picked option is guarded too; an unpicked option is free.
+        assertThat(service.removeFeature(campaign.getId(), dm.getId(), own.getId(), choiceId).getStatusCode())
+                .isEqualTo(HttpStatus.CONFLICT);
+        assertThat(service.removeFeature(campaign.getId(), dm.getId(), own.getId(), free.getId()).getStatusCode())
+                .isEqualTo(HttpStatus.OK);
+
+        FeatureRequestDTO narrowed = choice(SelectionType.PROFICIENCY, 1);
+        narrowed.setProficiencyCategory(ProficiencyCategory.SKILL);
+        narrowed.setAllowedSkillIds(List.of(religion.getId()));
+        assertThat(service.editFeature(campaign.getId(), dm.getId(), own.getId(), skillChoiceId, narrowed)
+                .getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        entityManager.flush();
+        assertThat(pickCount()).isEqualTo(2);
+    }
+
+    // A species choice counts at the character's total level (all class entries).
+    @Test
+    void theTotalLevelIsTheSpeciesBasis() {
+        Species own = persist(campaign.getId(), null, "Goblin (Nox)");
+        Long languageId = addChoice(own, languages(2, "ELVISH", "DWARVISH"));
+        Feature languageChoice = entityManager.find(Feature.class, languageId);
+        Character character = persistCharacter(own);
+        for (int level : new int[] {2, 1}) {
+            org.wolvitor.CharacterSheet.entities.Class entry = new org.wolvitor.CharacterSheet.entities.Class();
+            entry.setCharacter(character);
+            entry.setName("Entry " + level);
+            entry.setLevel(level);
+            entityManager.persist(entry);
+            character.getClasses().add(entry);
+        }
+        character.getPicks().add(CharacterPick.value(character, languageChoice, "ELVISH"));
+        character.getPicks().add(CharacterPick.value(character, languageChoice, "DWARVISH"));
+        entityManager.flush();
+
+        FeatureRequestDTO later = languages(2, "ELVISH", "DWARVISH");
+        later.setPickCounts(List.of(new PickCountRowDTO(1, 1), new PickCountRowDTO(4, 2)));
+        assertThat(message(service.editFeature(campaign.getId(), dm.getId(), own.getId(), languageId, later)))
+                .isEqualTo("a character made 2 picks for 'Pick'; it can't allow fewer");
+
+        FeatureRequestDTO raised = languages(2, "ELVISH", "DWARVISH");
+        raised.setLevel(4);
+        raised.setPickCounts(List.of(new PickCountRowDTO(4, 2)));
+        assertThat(message(service.editFeature(campaign.getId(), dm.getId(), own.getId(), languageId, raised)))
+                .isEqualTo("a level 3 character picked 'Pick'; it can't move above level 3");
+
+        // Level 3 is in effect: a row there is fine.
+        FeatureRequestDTO atThree = languages(2, "ELVISH", "DWARVISH");
+        atThree.setLevel(3);
+        atThree.setPickCounts(List.of(new PickCountRowDTO(3, 2)));
+        assertThat(service.editFeature(campaign.getId(), dm.getId(), own.getId(), languageId, atThree).getStatusCode())
+                .isEqualTo(HttpStatus.OK);
+    }
+
+    @Test
+    void anUnpickedPartCanStillGoOrNarrow() {
+        Species own = persist(campaign.getId(), null, "Goblin (Nox)");
+        Long languageId = addChoice(own, languages(2, "ELVISH", "DWARVISH"));
+
+        assertThat(service.editFeature(campaign.getId(), dm.getId(), own.getId(), languageId,
+                languages(1, "GIANT")).getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(service.removeFeature(campaign.getId(), dm.getId(), own.getId(), languageId).getStatusCode())
+                .isEqualTo(HttpStatus.OK);
     }
 
     @Test

@@ -22,6 +22,7 @@ interface Options {
   originalBackgroundId?: number | null;
   imported?: boolean;
   backgroundText?: string | null;
+  backgroundsWithGold?: number[];
 }
 
 function chosen(id: number | null, extra: Partial<CharacterDraft> = {}, equipment: (number | null)[] = []): CharacterDraft {
@@ -45,6 +46,7 @@ function setup(draft: CharacterDraft, options: Options = {}) {
       originalBackgroundId={options.originalBackgroundId ?? null}
       imported={options.imported ?? false}
       backgroundText={options.backgroundText ?? null}
+      backgroundsWithGold={options.backgroundsWithGold ?? []}
       pickContext={pickContext}
       onChange={onChange}
     />,
@@ -188,6 +190,22 @@ describe("BackgroundTab", () => {
     setup(chosen(BACKGROUNDS.wanderer), { originalBackgroundId: BACKGROUNDS.guide });
 
     expect(screen.getByText("What is left of Guide's items will be removed. Coins stay.")).toBeInTheDocument();
+  });
+
+  it("switchingBackSaysNoGoldIsAdded", () => {
+    setup(chosen(BACKGROUNDS.guide, {}, [ITEMS.pouch, null]), {
+      originalBackgroundId: BACKGROUNDS.wanderer, backgroundsWithGold: [BACKGROUNDS.guide, BACKGROUNDS.wanderer],
+    });
+
+    expect(screen.getByText("Gold: 10 gp (already received once; not added again)")).toBeInTheDocument();
+  });
+
+  it("aFirstPickShowsTheGoldPlainly", () => {
+    setup(chosen(BACKGROUNDS.guide, {}, [ITEMS.pouch, null]), {
+      originalBackgroundId: BACKGROUNDS.wanderer, backgroundsWithGold: [BACKGROUNDS.wanderer],
+    });
+
+    expect(screen.getByText("Gold: 10 gp")).toBeInTheDocument();
   });
 
   it("switchWarnsAlsoWhenTheBackgroundIsCleared", () => {

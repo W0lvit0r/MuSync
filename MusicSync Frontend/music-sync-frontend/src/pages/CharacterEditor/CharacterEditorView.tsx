@@ -34,7 +34,7 @@ export default function CharacterEditorView() {
     catalog, draft, setDraft, dirty, loading, loadError,
     adjustments, imported, unlinkedClassNames, originalAbilities, removeAdjustment, saving, save,
     proficientSkillIds: baselineSkillIds, proficiencyLabels, loadNotices, featContext, spells, spellContext,
-    userId, originalBackgroundId, backgroundText,
+    userId, originalBackgroundId, backgroundText, backgroundsWithGold,
   } = useCharacterDraft(Number(campaignId), editId);
 
   const [activeTab, setActiveTab] = useState<DraftTab>("GENERAL");
@@ -272,6 +272,7 @@ export default function CharacterEditorView() {
                 originalBackgroundId={originalBackgroundId}
                 imported={imported}
                 backgroundText={backgroundText}
+                backgroundsWithGold={backgroundsWithGold}
                 pickContext={pickContext}
                 onChange={update}
               />
