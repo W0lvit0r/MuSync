@@ -90,7 +90,10 @@ public class PickedPartGuards {
         if (existing.isEmpty() || existing.get().getKind() != FeatureKind.CHOICE
                 || request.getKind() != FeatureKind.CHOICE
                 || FeatureTreeOperations.typeChangeProblem(existing.get(), request) != null
-                || featureTree.selectionProblem(root, request) != null) {
+                || featureTree.selectionProblem(root, request) != null
+                // A spellClassId withSpellClass can't resolve is the tree's 400.
+                || request.getSpellClassId() != null
+                        && featureTree.resolveSpellClass(root, request.getSpellClassId()).isEmpty()) {
             return null;
         }
         Feature selection = existing.get();
@@ -101,8 +104,10 @@ public class PickedPartGuards {
         characterFeatRepository.findByChoiceFeature_Id(selection.getId())
                 .forEach(row -> pickers.add(row.getCharacter()));
 
+        // A nested choice is reached through its picked option, never by its
+        // own level (CharacterChoices.collect), so only a top-level one is checked.
         Integer newLevel = request.getLevel();
-        if (newLevel != null && newLevel > selection.getLevel()) {
+        if (selection.getParentFeature() == null && newLevel != null && newLevel > selection.getLevel()) {
             for (Character character : pickers) {
                 int basis = levelBasis(root, character);
                 if (basis != ANY_LEVEL && newLevel > basis) {

@@ -450,6 +450,158 @@ class ClassPickedPartGuardsTest {
         levelIsGuarded(subclassTree(), "Subclass Late Tongues");
     }
 
+    // --- review round 2: ordering and edge cases ---
+
+    // A spellClassId the tree can't resolve is the tree's 400, never a 409.
+    @Test
+    void aForeignSpellClassIsTheTreesBadRequest() {
+        Spell light = new Spell();
+        light.setName("Light");
+        light.setLevel(0);
+        entityManager.persist(light);
+        Long id = added(classTree(), spells("Foreign Cantrip", 0));
+        Character character = character(1);
+        character.getPicks().add(CharacterPick.spell(character, entityManager.find(Feature.class, id), light));
+        CharacterClass foreign = entityManager.persist(new CharacterClass(null, campaign.getId() + 1000,
+                "Foreign Wizard", new ArrayList<>()));
+        entityManager.flush();
+        FeatureRequestDTO request = spells("Foreign Cantrip", 0);
+        request.setSpellClassId(foreign.getId());
+
+        ResponseEntity<?> response = classTree().edit(id, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(message(response)).isEqualTo("spellClassId must be a global class or a class of this campaign");
+    }
+
+    // A nested choice is reached through its option, never by its own level,
+    // so its level is not compared with the character's. The pick-count rows
+    // still are (the first row sits at the choice's level), so a raise above
+    // the character's level is refused as "fewer picks".
+    @Test
+    void aNestedChoiceHasNoLevelGuardOfItsOwn() {
+        Long outerId = added(classTree(), choice("Deep Outer", SelectionType.OPTIONS, 1, new PickCountRowDTO(1, 1)));
+        OptionRequestDTO option = new OptionRequestDTO();
+        option.setName("Deep Holder");
+        option.setDescription("d");
+        classTree().addOption(outerId, option);
+        Feature holder = byName("Deep Holder");
+        Feature nested = new Feature();
+        nested.setName("Deep Tongue");
+        nested.setDescription("d");
+        nested.setLevel(1);
+        nested.setKind(FeatureKind.CHOICE);
+        nested.setSelectionType(SelectionType.PROFICIENCY);
+        nested.setProficiencyCategory(ProficiencyCategory.LANGUAGE);
+        nested.setParentFeature(holder);
+        holder.getOptions().add(nested);
+        entityManager.persist(nested);
+        Character character = character(2);
+        character.getPicks().add(CharacterPick.value(character, nested, "ELVISH"));
+        entityManager.flush();
+
+        FeatureRequestDTO raised = languages("Deep Tongue", 1);
+        raised.setLevel(3);
+        raised.setPickCounts(List.of(new PickCountRowDTO(3, 1)));
+        ResponseEntity<?> response = classTree().edit(nested.getId(), raised);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(message(response)).isEqualTo("a character made 1 picks for 'Deep Tongue'; it can't allow fewer");
+    }
+
+    // The basis is the entry of this class, not another entry or the total.
+    @Test
+    void anotherClassEntrysLevelDoesNotCount() {
+        Long id = added(classTree(), languages("Two Class Tongues", 2, "ELVISH", "DWARVISH"));
+        Feature selection = entityManager.find(Feature.class, id);
+        Character character = character(2);
+        CharacterClass other = entityManager.persist(new CharacterClass(null, campaign.getId(), "Other", new ArrayList<>()));
+        Class second = new Class();
+        second.setCharacter(character);
+        second.setName("Other");
+        second.setLevel(7);
+        second.setLinkedClass(other);
+        entityManager.persist(second);
+        character.getClasses().add(second);
+        character.getPicks().add(CharacterPick.value(character, selection, "ELVISH"));
+        character.getPicks().add(CharacterPick.value(character, selection, "DWARVISH"));
+        entityManager.flush();
+
+        FeatureRequestDTO later = languages("Two Class Tongues", 2, "ELVISH", "DWARVISH");
+        later.setPickCounts(List.of(new PickCountRowDTO(1, 1), new PickCountRowDTO(5, 2)));
+        assertThat(message(classTree().edit(id, later)))
+                .isEqualTo("a character made 2 picks for 'Two Class Tongues'; it can't allow fewer");
+
+        FeatureRequestDTO raised = languages("Two Class Tongues", 2, "ELVISH", "DWARVISH");
+        raised.setLevel(3);
+        raised.setPickCounts(List.of(new PickCountRowDTO(3, 2)));
+        assertThat(message(classTree().edit(id, raised)))
+                .isEqualTo("a level 2 character picked 'Two Class Tongues'; it can't move above level 2");
+    }
+
+    // A pick whose class entry was unlinked has no level basis: the largest
+    // row counts and the level is not checked.
+    @Test
+    void aPickWithoutItsEntryHasNoLevelBasis() {
+        Long id = added(classTree(), languages("Orphan Tongues", 2, "ELVISH", "DWARVISH"));
+        Feature selection = entityManager.find(Feature.class, id);
+        Character character = character(2);
+        character.getClasses().get(0).setLinkedClass(null);
+        character.getClasses().get(0).setLinkedSubclass(null);
+        character.getPicks().add(CharacterPick.value(character, selection, "ELVISH"));
+        character.getPicks().add(CharacterPick.value(character, selection, "DWARVISH"));
+        entityManager.flush();
+
+        FeatureRequestDTO raised = languages("Orphan Tongues", 2, "ELVISH", "DWARVISH");
+        raised.setLevel(10);
+        raised.setPickCounts(List.of(new PickCountRowDTO(10, 2)));
+        assertThat(classTree().edit(id, raised).getStatusCode()).isEqualTo(HttpStatus.OK);
+
+        FeatureRequestDTO fewer = languages("Orphan Tongues", 1, "ELVISH", "DWARVISH");
+        fewer.setLevel(10);
+        fewer.setPickCounts(List.of(new PickCountRowDTO(10, 1)));
+        assertThat(message(classTree().edit(id, fewer)))
+                .isEqualTo("a character made 2 picks for 'Orphan Tongues'; it can't allow fewer");
+    }
+
+    @Test
+    void attachedFeatsCountForFewerPicks() {
+        Long id = added(classTree(), choice("Two Feats", SelectionType.FEAT, 4, new PickCountRowDTO(4, 2)));
+        Character character = character(4);
+        for (int position = 0; position < 2; position++) {
+            Feat feat = entityManager.persist(new Feat(null, campaign.getId(), "Two Feats " + position));
+            CharacterFeat row = new CharacterFeat(null, character, feat.getName(), feat, position);
+            row.setChoiceFeature(entityManager.find(Feature.class, id));
+            entityManager.persist(row);
+        }
+        entityManager.flush();
+
+        ResponseEntity<?> fewer = classTree().edit(id, choice("Two Feats", SelectionType.FEAT, 4, new PickCountRowDTO(4, 1)));
+
+        assertThat(fewer.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(message(fewer)).isEqualTo("a character made 2 picks for 'Two Feats'; it can't allow fewer");
+    }
+
+    @Test
+    void attackRollOnlyAloneExcludesAPick() {
+        Spell guidance = new Spell();
+        guidance.setName("Guidance");
+        guidance.setLevel(0);
+        entityManager.persist(guidance);
+        Long id = added(classTree(), spells("Attack Cantrip", 0));
+        Character character = character(1);
+        character.getPicks().add(CharacterPick.spell(character, entityManager.find(Feature.class, id), guidance));
+        entityManager.flush();
+        FeatureRequestDTO attackOnly = spells("Attack Cantrip", 0);
+        attackOnly.setAttackRollOnly(true);
+
+        ResponseEntity<?> response = classTree().edit(id, attackOnly);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(message(response)).isEqualTo(
+                "a character picked 'Guidance' for 'Attack Cantrip'; the new spell filter would exclude it");
+    }
+
     @Test
     void unpickedPartsCanStillGoOrNarrow() {
         Map<String, Tree> trees = Map.of("Free Class", classTree(), "Free Subclass", subclassTree());

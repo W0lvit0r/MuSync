@@ -680,7 +680,9 @@ Body (POST and PUT, same shape):
   refused, checked in this order (a FEAT choice's attached feats count as
   its picks):
   - raising `level` above a picking character's level basis: `409 a level N
-    character picked 'X'; it can't move above level N`;
+    character picked 'X'; it can't move above level N` (top-level choices
+    only: a choice nested under an option is reached through it, so only its
+    `pickCounts` rows are checked);
   - `pickCounts` allowing fewer picks than a character made, at the row in
     effect at its level basis: `409 a character made N picks for 'X'; it
     can't allow fewer`;
@@ -698,7 +700,10 @@ Body (POST and PUT, same shape):
   subclass choice and its total level for a species one. A background's
   choices have no level basis (one row, every part at level 1), nor does a
   pick whose class entry is gone: the largest row counts and the level is not
-  checked. Global (SRD) trees are read-only (404).
+  checked. A request the tree rejects anyway (a type change, bad Selection
+  fields, a `spellClassId` that is not a global class or one of this
+  campaign) gets the tree's 400, not a 409. Global (SRD) trees are read-only
+  (404).
 
 ### Proficiency choices (`kind: "CHOICE"`, `selectionType: "PROFICIENCY"`)
 
