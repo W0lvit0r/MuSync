@@ -38,7 +38,10 @@ public record SeedBackgroundFile(int version, String generatedAt, String source,
                        List<SeedPassive> passives, String curationNote) {
     }
 
-    // A flat PROFICIENCY choice with no allowed values (any), `picks` of them.
-    public record Selection(SelectionType type, ProficiencyCategory proficiencyCategory, int picks) {
+    // A flat PROFICIENCY choice of `picks` values. `allowedValues` holds enum
+    // constant names of the category ("one type of gaming set": DICE_SET,
+    // DRAGONCHESS_SET, PLAYING_CARD_SET, THREE_DRAGON_ANTE_SET); empty = any value of the category.
+    public record Selection(SelectionType type, ProficiencyCategory proficiencyCategory, int picks,
+                            List<String> allowedValues) {
     }
 }

@@ -236,10 +236,11 @@ public class SrdBackgroundSeedApplier {
         writer.applySpellChoice(feature, false, false, null, null, null);
     }
 
-    // One pick-count row at level 1, as feats.
-    private static void addSelectionChildren(Feature feature, Selection selection) {
+    // One pick-count row at level 1, as feats, and the allowed values.
+    private void addSelectionChildren(Feature feature, Selection selection) {
         if (selection == null) return;
         feature.getPickCounts().add(new FeaturePickCount(null, feature, 1, selection.picks()));
+        writer.addAllowedValues(feature, selection.allowedValues(), List.of());
     }
 
     // S5 applied to backgrounds. Only for a brand-new global: an existing

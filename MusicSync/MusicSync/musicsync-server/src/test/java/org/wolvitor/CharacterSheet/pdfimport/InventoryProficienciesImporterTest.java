@@ -104,6 +104,23 @@ class InventoryProficienciesImporterTest {
         assertThat(character.isManualReview()).isFalse();
     }
 
+    // The vehicles and the two extra gaming sets; names match case-insensitively, as the PHB writes
+    // "vehicles (land)" in lower case.
+    @Test
+    void matchesVehiclesAndEveryGamingSetCaseInsensitively() {
+        Map<String, String> fields = new HashMap<>();
+        fields.put("ProficienciesLang",
+                "=== TOOLS ===\nVehicles (land), Vehicles (Water), Dragonchess set, Three-Dragon Ante Set, Dice Set");
+        Character character = new Character();
+
+        importer.apply(fields, character);
+
+        assertThat(character.getToolProficiencies()).containsExactlyInAnyOrder(
+                ToolProficiency.VEHICLES_LAND, ToolProficiency.VEHICLES_WATER, ToolProficiency.DRAGONCHESS_SET,
+                ToolProficiency.THREE_DRAGON_ANTE_SET, ToolProficiency.DICE_SET);
+        assertThat(character.isManualReview()).isFalse();
+    }
+
     @Test
     void parsesCommaContainingWeaponNamesAsSinglePhraseMatchesRatherThanSplittingThem() {
         Map<String, String> fields = new HashMap<>();

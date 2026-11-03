@@ -55,6 +55,15 @@ class SrdBackgroundSeederTest extends PostgresMigrationTestBase {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
+    // Seed version 2: Acolyte and the 12 PHB backgrounds, in file order.
+    private static final List<String> ALL_KEYS = List.of("acolyte", "charlatan", "criminal", "entertainer",
+            "folk-hero", "guild-artisan", "hermit", "noble", "outlander", "sage", "sailor", "soldier", "urchin");
+
+    private static final List<String> GEAR_ITEMS = List.of("Prayer Book", "Prayer Wheel", "Incense", "Vestments",
+            "Bottles of Colored Liquid (10)", "Dice Set, Weighted", "Playing Card Set, Marked", "Favor of an Admirer",
+            "Letter of Introduction", "Scroll of Pedigree", "Trophy", "Small Knife", "Letter from a Dead Colleague",
+            "Lucky Charm", "Insignia of Rank", "City Map", "Pet Mouse", "Token from Parents");
+
     @Autowired
     private BackgroundRepository backgroundRepository;
     @Autowired
@@ -101,7 +110,11 @@ class SrdBackgroundSeederTest extends PostgresMigrationTestBase {
     }
 
     private Background acolyte() {
-        return backgroundRepository.findBySourceKey("acolyte").orElseThrow();
+        return background("acolyte");
+    }
+
+    private Background background(String sourceKey) {
+        return backgroundRepository.findBySourceKey(sourceKey).orElseThrow();
     }
 
     private void forceReapply() {
@@ -142,7 +155,9 @@ class SrdBackgroundSeederTest extends PostgresMigrationTestBase {
 
         assertThat(seedStateRepository.findById(SrdBackgroundSeedApplier.SEED_NAME).orElseThrow().getVersion())
                 .isEqualTo(realFileVersion());
-        assertThat(backgroundRepository.findByCampaignIdIsNullOrderByIdAsc()).hasSize(1);
+        assertThat(realFileVersion()).isEqualTo(2);
+        assertThat(backgroundRepository.findByCampaignIdIsNullOrderByIdAsc()).extracting(Background::getSourceKey)
+                .containsExactly(ALL_KEYS.toArray(String[]::new));
         Background acolyte = acolyte();
         assertThat(acolyte.getName()).isEqualTo("Acolyte");
         assertThat(acolyte.getCampaignId()).isNull();
@@ -175,13 +190,84 @@ class SrdBackgroundSeederTest extends PostgresMigrationTestBase {
                 .allSatisfy(i -> assertThat(i.getCampaignId()).isNull());
     }
 
+    // Soldier: the vehicles grant (J1) and the four-set gaming choice (J2);
+    // Hermit and Noble pin their gold and equipment.
+    @Test
+    void storesThePhbBackgrounds() {
+        seedPrerequisites();
+        applier().apply();
+        flushAndClear();
+
+        Background soldier = background("soldier");
+        assertThat(soldier.getGold()).isEqualTo(10);
+        assertThat(soldier.getFeatures()).extracting(Feature::getSourceKey).containsExactly(
+                "soldier.skill-proficiencies", "soldier.tool-proficiencies", "soldier.gaming-set",
+                "soldier.military-rank");
+        Feature tools = soldier.getFeatures().get(1);
+        assertThat(tools.getKind()).isEqualTo(FeatureKind.GRANTED);
+        assertThat(tools.getPassives()).singleElement().satisfies(p ->
+                assertThat(p.getProficiencyEffects()).extracting(g -> g.getCategory() + " " + g.getValue())
+                        .containsExactly("TOOL VEHICLES_LAND"));
+        Feature gamingSet = soldier.getFeatures().get(2);
+        assertThat(gamingSet.getProficiencyCategory()).isEqualTo(ProficiencyCategory.TOOL);
+        assertThat(gamingSet.getAllowedValues()).extracting(v -> v.getProficiencyValue())
+                .containsExactlyInAnyOrder("DICE_SET", "DRAGONCHESS_SET", "PLAYING_CARD_SET", "THREE_DRAGON_ANTE_SET");
+
+        Background hermit = background("hermit");
+        assertThat(hermit.getGold()).isEqualTo(5);
+        assertThat(hermit.getEquipment()).flatExtracting(BackgroundEquipment::getItems).extracting(CatalogItem::getName)
+                .containsExactly("Case, Map or Scroll", "Blanket", "Clothes, Common", "Herbalism Kit");
+
+        Background noble = background("noble");
+        assertThat(noble.getGold()).isEqualTo(25);
+        assertThat(noble.getEquipment()).flatExtracting(BackgroundEquipment::getItems).extracting(CatalogItem::getName)
+                .containsExactly("Clothes, Fine", "Signet Ring", "Scroll of Pedigree", "Pouch");
+        assertThat(noble.getEquipment().get(3).getLabel()).isEqualTo("a purse");
+    }
+
+    // An authored background's tool choice ("one type of gaming set") carries
+    // allowed values; a reapply replaces them instead of adding duplicates.
+    @Test
+    void toolChoiceAllowedValuesAreStored() {
+        seedPrerequisites();
+        Supplier<Resource> doctored = doctoredFile(root -> {
+            ArrayNode parts = (ArrayNode) root.get("entries").get(0).get("parts");
+            ObjectNode part = parts.addObject();
+            part.put("sourceKey", "acolyte.gaming-set");
+            part.put("name", "Gaming Set");
+            part.put("kind", "CHOICE");
+            part.put("description", "One type of gaming set");
+            ObjectNode selection = part.putObject("selection");
+            selection.put("type", "PROFICIENCY");
+            selection.put("proficiencyCategory", "TOOL");
+            selection.put("picks", 1);
+            selection.putArray("allowedValues").add("DICE_SET").add("PLAYING_CARD_SET");
+            part.putArray("passives");
+            part.putNull("curationNote");
+        });
+        applier(doctored).apply();
+        flushAndClear();
+        forceReapply();
+        applier(doctored).apply();
+        flushAndClear();
+
+        Feature choice = acolyte().getFeatures().stream()
+                .filter(f -> "acolyte.gaming-set".equals(f.getSourceKey())).findFirst().orElseThrow();
+        assertThat(choice.getSelectionType()).isEqualTo(SelectionType.PROFICIENCY);
+        assertThat(choice.getProficiencyCategory()).isEqualTo(ProficiencyCategory.TOOL);
+        assertThat(choice.getPickCounts()).singleElement().satisfies(r -> assertThat(r.getPicks()).isEqualTo(1));
+        assertThat(choice.getAllowedValues()).extracting(v -> v.getProficiencyValue())
+                .containsExactlyInAnyOrder("DICE_SET", "PLAYING_CARD_SET");
+        assertThat(choice.getAllowedValues()).allSatisfy(v -> assertThat(v.getSkillDefinition()).isNull());
+    }
+
     @Test
     void gearItemsAreGlobalGeneralItems() {
         seedPrerequisites();
         applier().apply();
         flushAndClear();
 
-        for (String name : List.of("Prayer Book", "Prayer Wheel", "Incense", "Vestments")) {
+        for (String name : GEAR_ITEMS) {
             CatalogItem item = itemRepository.findFirstByNameAndCampaignIdIsNullOrderByIdAsc(name).orElseThrow();
             assertThat(item.getCategory()).as(name).isEqualTo(ItemCategory.GENERAL_ITEM);
             assertThat(item.getItemType()).as(name).isEqualTo(ItemType.GEAR);
@@ -232,7 +318,8 @@ class SrdBackgroundSeederTest extends PostgresMigrationTestBase {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM background_equipment WHERE background_id = ?",
                 Long.class, backgroundId)).isEqualTo(6);
         assertThat(acolyte().getFeatures().get(1).getPickCounts()).hasSize(1);
-        assertThat(backgroundRepository.findByCampaignIdIsNullOrderByIdAsc()).hasSize(1);
+        assertThat(backgroundRepository.findByCampaignIdIsNullOrderByIdAsc()).hasSize(ALL_KEYS.size());
+        assertThat(background("soldier").getFeatures().get(2).getAllowedValues()).hasSize(4);
     }
 
     @Test
