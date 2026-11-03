@@ -192,7 +192,7 @@ function authoredEntry(fin) {
   parts.push({
     sourceKey: `${key}.${slug(fin.feature.name)}`, name: fin.feature.name, kind: "GRANTED",
     description: fin.feature.description.trim(), selection: null, passives: [],
-    curationNote: "Authored summary of the PHB feature (our own words); text only, nothing modelled.",
+    curationNote: "Authored summary of the PHB feature (our own words); text only, nothing modeled.",
   });
   return {
     sourceKey: key, name: fin.name, srd: false, description: fin.description.trim(), gold: fin.gold,
