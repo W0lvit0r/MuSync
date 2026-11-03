@@ -129,7 +129,9 @@ class ClassManagementServiceTest {
                 classSpellBudgetRepository, rules, new ClassCopier(),
                 new FeatureTreeOperations(featureRepository, actionRepository, passiveRepository, rules,
                         catalog, skillDefinitionRepository, characterClassRepository),
-                subclassRepository, catalog, importAdjustmentService);
+                subclassRepository, catalog, importAdjustmentService,
+                // No picks in these unit tests: the guard finds no problem.
+                org.mockito.Mockito.mock(PickedPartGuards.class));
     }
 
     private Campaign campaignWithOwner(long ownerId) {

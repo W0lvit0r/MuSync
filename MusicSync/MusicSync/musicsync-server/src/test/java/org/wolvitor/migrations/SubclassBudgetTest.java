@@ -60,7 +60,8 @@ import static org.assertj.core.api.Assertions.assertThat;
         SpellBudgetCalculator.class, SpellcastingCalculator.class, CasterProgressionResolver.class,
         SpellUpcastResolver.class, org.wolvitor.CharacterSheet.derived.SheetCalculator.class,
         org.wolvitor.Spells.services.ClassSpellLists.class,
-        org.wolvitor.CharacterSheet.services.ImportAdjustmentService.class})
+        org.wolvitor.CharacterSheet.services.ImportAdjustmentService.class,
+        org.wolvitor.Classes.services.PickedPartGuards.class})
 class SubclassBudgetTest extends PostgresMigrationTestBase {
 
     @Autowired

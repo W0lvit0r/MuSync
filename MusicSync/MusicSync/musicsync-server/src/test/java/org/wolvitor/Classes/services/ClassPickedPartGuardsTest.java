@@ -1,0 +1,316 @@
+package org.wolvitor.Classes.services;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.wolvitor.CharacterSheet.entities.Character;
+import org.wolvitor.CharacterSheet.entities.CharacterFeat;
+import org.wolvitor.CharacterSheet.entities.CharacterPick;
+import org.wolvitor.CharacterSheet.entities.Class;
+import org.wolvitor.CharacterSheet.entities.SkillDefinition;
+import org.wolvitor.Classes.entities.CharacterClass;
+import org.wolvitor.Classes.entities.Feat;
+import org.wolvitor.Classes.entities.Feature;
+import org.wolvitor.Classes.entities.Subclass;
+import org.wolvitor.common.entitites.Campaign;
+import org.wolvitor.common.entitites.SettingsEntity;
+import org.wolvitor.common.entitites.User;
+import org.wolvitor.dtos.Classes.FeatureRequestDTO;
+import org.wolvitor.dtos.Classes.OptionRequestDTO;
+import org.wolvitor.dtos.Classes.PickCountRowDTO;
+import org.wolvitor.enums.FeatureKind;
+import org.wolvitor.enums.ProficiencyCategory;
+import org.wolvitor.enums.SelectionType;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+// PickedPartGuards on homebrew class and subclass trees: the species guards
+// (SpeciesServiceTest), plus nested choices and a FEAT choice's attached feats.
+@DataJpaTest
+@Import({ClassManagementService.class, SubclassService.class, SubclassCatalog.class, FeatureTreeOperations.class,
+        ActionPassiveRules.class, ClassCopier.class, org.wolvitor.CharacterSheet.services.ImportAdjustmentService.class,
+        org.wolvitor.CharacterSheet.derived.SheetCalculator.class, PickedPartGuards.class, FeatPickRules.class,
+        org.wolvitor.Spells.services.ClassSpellLists.class})
+class ClassPickedPartGuardsTest {
+
+    @Autowired private TestEntityManager entityManager;
+    @Autowired private ClassManagementService classes;
+    @Autowired private SubclassService subclasses;
+
+    private User dm;
+    private Campaign campaign;
+    private CharacterClass cls;
+    private Subclass subclass;
+
+    @BeforeEach
+    void seed() {
+        dm = entityManager.persist(new User(null, "DM", "dm@class-guards.invalid", null, null, true, null));
+        campaign = entityManager.persist(new Campaign("Class Guards Campaign", "code-cg-1",
+                new ArrayList<>(List.of(dm)), dm, Collections.emptyList(),
+                new SettingsEntity(null, "Class Guards Campaign", false)));
+        cls = entityManager.persist(new CharacterClass(null, campaign.getId(), "Warden", new ArrayList<>()));
+        subclass = entityManager.persist(new Subclass(null, cls, campaign.getId(), "Oath of Moss"));
+        entityManager.flush();
+    }
+
+    // One tree per root, so each test runs against a class and a subclass.
+    private interface Tree {
+        ResponseEntity<?> add(FeatureRequestDTO request);
+        ResponseEntity<?> edit(Long featureId, FeatureRequestDTO request);
+        ResponseEntity<?> remove(Long featureId);
+        ResponseEntity<?> addOption(Long choiceId, OptionRequestDTO request);
+    }
+
+    private Tree classTree() {
+        return new Tree() {
+            public ResponseEntity<?> add(FeatureRequestDTO r) { return classes.addFeature(campaign.getId(), dm.getId(), cls.getId(), r); }
+            public ResponseEntity<?> edit(Long id, FeatureRequestDTO r) { return classes.editFeature(campaign.getId(), dm.getId(), cls.getId(), id, r); }
+            public ResponseEntity<?> remove(Long id) { return classes.removeFeature(campaign.getId(), dm.getId(), cls.getId(), id); }
+            public ResponseEntity<?> addOption(Long id, OptionRequestDTO r) { return classes.addOption(campaign.getId(), dm.getId(), cls.getId(), id, r); }
+        };
+    }
+
+    private Tree subclassTree() {
+        return new Tree() {
+            public ResponseEntity<?> add(FeatureRequestDTO r) { return subclasses.addFeature(campaign.getId(), dm.getId(), subclass.getId(), r); }
+            public ResponseEntity<?> edit(Long id, FeatureRequestDTO r) { return subclasses.editFeature(campaign.getId(), dm.getId(), subclass.getId(), id, r); }
+            public ResponseEntity<?> remove(Long id) { return subclasses.removeFeature(campaign.getId(), dm.getId(), subclass.getId(), id); }
+            public ResponseEntity<?> addOption(Long id, OptionRequestDTO r) { return subclasses.addOption(campaign.getId(), dm.getId(), subclass.getId(), id, r); }
+        };
+    }
+
+    private static String message(ResponseEntity<?> response) {
+        return ((Map<?, ?>) response.getBody()).get("message").toString();
+    }
+
+    static FeatureRequestDTO choice(String name, SelectionType type, int level, PickCountRowDTO... rows) {
+        FeatureRequestDTO request = new FeatureRequestDTO();
+        request.setKind(FeatureKind.CHOICE);
+        request.setName(name);
+        request.setLevel(level);
+        request.setDescription("d");
+        request.setSelectionType(type);
+        request.setPickCounts(List.of(rows));
+        return request;
+    }
+
+    static FeatureRequestDTO languages(String name, int picks, String... allowed) {
+        FeatureRequestDTO request = choice(name, SelectionType.PROFICIENCY, 1, new PickCountRowDTO(1, picks));
+        request.setProficiencyCategory(ProficiencyCategory.LANGUAGE);
+        request.setAllowedValues(List.of(allowed));
+        return request;
+    }
+
+    private Long added(Tree tree, FeatureRequestDTO request) {
+        assertThat(tree.add(request).getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        return byName(request.getName()).getId();
+    }
+
+    private Feature byName(String name) {
+        entityManager.flush();
+        return entityManager.getEntityManager()
+                .createQuery("SELECT f FROM Feature f WHERE f.name = :name", Feature.class)
+                .setParameter("name", name).getSingleResult();
+    }
+
+    // A character with one class entry at `level`, on the class and the subclass.
+    private Character character(int level) {
+        Character character = new Character();
+        character.setCampaignId(campaign.getId());
+        character.setOwnerId(dm.getId());
+        character.setName("PC");
+        entityManager.persist(character);
+        Class entry = new Class();
+        entry.setCharacter(character);
+        entry.setName(cls.getName());
+        entry.setLevel(level);
+        entry.setFirstClass(true);
+        entry.setLinkedClass(cls);
+        entry.setLinkedSubclass(subclass);
+        entityManager.persist(entry);
+        character.getClasses().add(entry);
+        return character;
+    }
+
+    private long pickCount() {
+        return entityManager.getEntityManager().createQuery("SELECT count(p) FROM CharacterPick p", Long.class)
+                .getSingleResult();
+    }
+
+    private void pickedPartsAreGuarded(Tree tree, String name) {
+        Long languageId = added(tree, languages(name, 2, "ELVISH", "DWARVISH", "GIANT"));
+        Feature languageChoice = entityManager.find(Feature.class, languageId);
+        Character character = character(5);
+        character.getPicks().add(CharacterPick.value(character, languageChoice, "ELVISH"));
+        character.getPicks().add(CharacterPick.value(character, languageChoice, "DWARVISH"));
+        entityManager.flush();
+
+        ResponseEntity<?> removed = tree.remove(languageId);
+        assertThat(removed.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(message(removed)).isEqualTo("a character has picked '" + name + "' or something inside it; it can't be deleted");
+
+        ResponseEntity<?> narrowed = tree.edit(languageId, languages(name, 2, "DWARVISH", "GIANT"));
+        assertThat(narrowed.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(message(narrowed)).isEqualTo("a character picked 'ELVISH' for '" + name + "'; keep it in the allowed list");
+
+        ResponseEntity<?> fewer = tree.edit(languageId, languages(name, 1, "ELVISH", "DWARVISH"));
+        assertThat(fewer.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(message(fewer)).isEqualTo("a character made 2 picks for '" + name + "'; it can't allow fewer");
+
+        FeatureRequestDTO tools = languages(name, 2);
+        tools.setProficiencyCategory(ProficiencyCategory.TOOL);
+        assertThat(tree.edit(languageId, tools).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+
+        assertThat(tree.edit(languageId, languages(name, 2, "ELVISH", "DWARVISH")).getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(tree.edit(languageId, languages(name, 2)).getStatusCode()).isEqualTo(HttpStatus.OK);
+        entityManager.flush();
+        assertThat(pickCount()).isEqualTo(2);
+    }
+
+    @Test
+    void pickedClassPartsAreGuarded() {
+        pickedPartsAreGuarded(classTree(), "Class Tongues");
+    }
+
+    @Test
+    void pickedSubclassPartsAreGuarded() {
+        pickedPartsAreGuarded(subclassTree(), "Subclass Tongues");
+    }
+
+    private void pickedOptionsAndSkillsAreGuarded(Tree tree, String prefix) {
+        Long choiceId = added(tree, choice(prefix + " Style", SelectionType.OPTIONS, 1, new PickCountRowDTO(1, 1)));
+        OptionRequestDTO option = new OptionRequestDTO();
+        option.setName(prefix + " Kept");
+        option.setDescription("d");
+        tree.addOption(choiceId, option);
+        option.setName(prefix + " Free");
+        tree.addOption(choiceId, option);
+        Feature optionChoice = entityManager.find(Feature.class, choiceId);
+        Feature kept = byName(prefix + " Kept");
+        Feature free = byName(prefix + " Free");
+
+        SkillDefinition insight = entityManager.persist(new SkillDefinition());
+        SkillDefinition religion = entityManager.persist(new SkillDefinition());
+        FeatureRequestDTO skills = choice(prefix + " Skills", SelectionType.PROFICIENCY, 1, new PickCountRowDTO(1, 1));
+        skills.setProficiencyCategory(ProficiencyCategory.SKILL);
+        skills.setAllowedSkillIds(List.of(insight.getId(), religion.getId()));
+        Long skillChoiceId = added(tree, skills);
+        Character character = character(3);
+        character.getPicks().add(CharacterPick.option(character, optionChoice, kept));
+        character.getPicks().add(CharacterPick.skill(character, entityManager.find(Feature.class, skillChoiceId), insight));
+        entityManager.flush();
+
+        assertThat(tree.remove(kept.getId()).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(tree.remove(choiceId).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(tree.remove(free.getId()).getStatusCode()).isEqualTo(HttpStatus.OK);
+
+        FeatureRequestDTO narrowed = choice(prefix + " Skills", SelectionType.PROFICIENCY, 1, new PickCountRowDTO(1, 1));
+        narrowed.setProficiencyCategory(ProficiencyCategory.SKILL);
+        narrowed.setAllowedSkillIds(List.of(religion.getId()));
+        assertThat(tree.edit(skillChoiceId, narrowed).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        entityManager.flush();
+        assertThat(pickCount()).isEqualTo(2);
+    }
+
+    @Test
+    void pickedClassOptionsAndSkillsAreGuarded() {
+        pickedOptionsAndSkillsAreGuarded(classTree(), "Class");
+    }
+
+    @Test
+    void pickedSubclassOptionsAndSkillsAreGuarded() {
+        pickedOptionsAndSkillsAreGuarded(subclassTree(), "Subclass");
+    }
+
+    // A choice nested under an option (seeded trees have them; FeatureTreeOperations
+    // builds them for any root): the option and the outer choice are guarded too.
+    private void nestedPicksAreGuarded(Tree tree, String prefix) {
+        Long outerId = added(tree, choice(prefix + " Outer", SelectionType.OPTIONS, 1, new PickCountRowDTO(1, 1)));
+        OptionRequestDTO option = new OptionRequestDTO();
+        option.setName(prefix + " Holder");
+        option.setDescription("d");
+        tree.addOption(outerId, option);
+        Feature holder = byName(prefix + " Holder");
+        Feature nested = new Feature();
+        nested.setName(prefix + " Nested");
+        nested.setDescription("d");
+        nested.setLevel(1);
+        nested.setKind(FeatureKind.CHOICE);
+        nested.setSelectionType(SelectionType.PROFICIENCY);
+        nested.setProficiencyCategory(ProficiencyCategory.LANGUAGE);
+        nested.setParentFeature(holder);
+        holder.getOptions().add(nested);
+        entityManager.persist(nested);
+        // Only the nested choice is picked, two levels below the outer choice.
+        Character character = character(1);
+        character.getPicks().add(CharacterPick.value(character, nested, "ELVISH"));
+        entityManager.flush();
+
+        assertThat(tree.remove(holder.getId()).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(tree.remove(outerId).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(pickCount()).isEqualTo(1);
+    }
+
+    @Test
+    void nestedClassPicksAreGuarded() {
+        nestedPicksAreGuarded(classTree(), "Class");
+    }
+
+    @Test
+    void nestedSubclassPicksAreGuarded() {
+        nestedPicksAreGuarded(subclassTree(), "Subclass");
+    }
+
+    // Removing a FEAT choice would set the attached feats' choice_feature_id to
+    // null (V39 ON DELETE SET NULL): the feat would silently lose its link.
+    private Long featChoice(Tree tree, String name) {
+        Long id = added(tree, choice(name, SelectionType.FEAT, 4, new PickCountRowDTO(4, 1)));
+        Feat feat = entityManager.persist(new Feat(null, campaign.getId(), name + " Feat"));
+        Character character = character(4);
+        CharacterFeat row = new CharacterFeat(null, character, feat.getName(), feat, 0);
+        row.setChoiceFeature(entityManager.find(Feature.class, id));
+        entityManager.persist(row);
+        entityManager.flush();
+        return id;
+    }
+
+    @Test
+    void anAttachedFeatGuardsItsClassChoice() {
+        Long id = featChoice(classTree(), "Class Feat Choice");
+
+        ResponseEntity<?> removed = classTree().remove(id);
+
+        assertThat(removed.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(message(removed)).isEqualTo(
+                "a character took a feat for 'Class Feat Choice' or a choice inside it; it can't be deleted");
+    }
+
+    @Test
+    void anAttachedFeatGuardsItsSubclassChoice() {
+        Long id = featChoice(subclassTree(), "Subclass Feat Choice");
+
+        assertThat(subclassTree().remove(id).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+    }
+
+    @Test
+    void unpickedPartsCanStillGoOrNarrow() {
+        Map<String, Tree> trees = Map.of("Free Class", classTree(), "Free Subclass", subclassTree());
+        for (Map.Entry<String, Tree> entry : trees.entrySet()) {
+            String name = entry.getKey();
+            Tree tree = entry.getValue();
+            Long id = added(tree, languages(name, 2, "ELVISH", "DWARVISH"));
+            assertThat(tree.edit(id, languages(name, 1, "GIANT")).getStatusCode()).isEqualTo(HttpStatus.OK);
+            assertThat(tree.remove(id).getStatusCode()).isEqualTo(HttpStatus.OK);
+        }
+    }
+}

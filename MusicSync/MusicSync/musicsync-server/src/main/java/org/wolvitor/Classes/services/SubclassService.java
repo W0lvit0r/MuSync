@@ -53,6 +53,7 @@ public class SubclassService {
     private final CharacterClassEntryRepository characterClassEntryRepository;
     private final SubclassCatalog catalog;
     private final FeatureTreeOperations featureTree;
+    private final PickedPartGuards pickedPartGuards;
     private final ActionPassiveRules actionPassiveRules;
     // Task 9 (Subclasses D5): this subclass's own spell-budget rows --
     // getSubclass reads them, and setBudgets replaces them. Same
@@ -344,13 +345,20 @@ public class SubclassService {
                                          FeatureRequestDTO request) {
         return onWritable(campaignId, userId, subclassId, HttpStatus.OK,
                 () -> featureTree.validateFeatureRequest(request),
-                subclass -> featureTree.editFeature(subclass, featureId, request));
+                subclass -> {
+                    ResponseEntity<?> narrowing = pickedPartGuards.narrowingProblem(subclass, featureId, request);
+                    return narrowing != null ? narrowing : featureTree.editFeature(subclass, featureId, request);
+                });
     }
 
+    // A picked part, or one holding a picked option or an attached feat, can't go.
     @Transactional
     public ResponseEntity<?> removeFeature(Long campaignId, Long userId, Long subclassId, Long featureId) {
         return onWritable(campaignId, userId, subclassId, HttpStatus.OK, () -> null,
-                subclass -> featureTree.removeFeature(subclass, featureId));
+                subclass -> {
+                    ResponseEntity<?> picked = pickedPartGuards.removalProblem(subclass, featureId);
+                    return picked != null ? picked : featureTree.removeFeature(subclass, featureId);
+                });
     }
 
     @Transactional

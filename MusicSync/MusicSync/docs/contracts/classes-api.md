@@ -669,13 +669,17 @@ Body (POST and PUT, same shape):
 - `400` on the field rules above. `404` if the class or (for PUT/DELETE)
   the feature doesn't exist under it.
 - Deleting a Feature deletes every Action/Damage beneath it.
-- On a **species** (`species/{speciesId}/features`) or a background (§13),
-  removing a part a character has picked, or one holding a picked option,
-  answers `409 a character has picked 'X' or something inside it; it can't be
-  deleted`; an edit that would strand a pick answers `409 a character made N
-  picks for 'X'; it can't allow fewer` or `409 a character picked 'V' for 'X';
-  keep it in the allowed list` (also for a category change). Class and
-  subclass trees have no such guard yet.
+- On a homebrew **class**, **subclass** (`subclasses/{subclassId}/features`),
+  **species** (`species/{speciesId}/features`) or background (§13), DELETE of
+  a feature is refused while a character has picked it or anything below it
+  (its options, choices nested under them, their options):
+  `409 a character has picked 'X' or something inside it; it can't be
+  deleted`. It is also refused while a character's feat fills it or a FEAT
+  choice below it: `409 a character took a feat for 'X' or a choice inside
+  it; it can't be deleted`. A PUT that would strand a pick answers
+  `409 a character made N picks for 'X'; it can't allow fewer` or `409 a
+  character picked 'V' for 'X'; keep it in the allowed list` (also for a
+  category change). Global (SRD) trees are read-only (404).
 
 ### Proficiency choices (`kind: "CHOICE"`, `selectionType: "PROFICIENCY"`)
 

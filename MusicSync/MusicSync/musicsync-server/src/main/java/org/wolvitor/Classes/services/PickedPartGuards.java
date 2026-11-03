@@ -5,6 +5,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 import org.wolvitor.CharacterSheet.entities.CharacterPick;
+import org.wolvitor.CharacterSheet.repos.CharacterFeatRepository;
 import org.wolvitor.CharacterSheet.repos.CharacterPickRepository;
 import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.entities.FeatureRoot;
@@ -21,14 +22,17 @@ import java.util.Map;
 import java.util.Optional;
 
 // The DM guards for a feature tree whose choices characters pick into
-// character_picks (backgrounds, species): character_picks cascades from its
-// features, so removing or narrowing a picked part would silently delete or
-// strand the picks. Each check returns a 409 or null.
+// character_picks or fill with a feat row (backgrounds, species, classes,
+// subclasses): character_picks cascades from its features and
+// character_feats.choice_feature_id is set null, so removing or narrowing a
+// picked part would silently delete, unlink or strand the picks. Each check
+// returns a 409 or null.
 @Component
 @RequiredArgsConstructor
 public class PickedPartGuards {
 
     private final CharacterPickRepository characterPickRepository;
+    private final CharacterFeatRepository characterFeatRepository;
     private final FeatureTreeOperations featureTree;
 
     // A part can't go while a pick references it or anything inside it.
@@ -42,6 +46,12 @@ public class PickedPartGuards {
         if (characterPickRepository.existsBySelectionFeature_IdInOrOptionFeature_IdIn(ids, ids)) {
             return conflict("a character has picked '" + part.get().getName()
                     + "' or something inside it; it can't be deleted");
+        }
+        // A FEAT choice's pick is a feat row: removing the choice would set its
+        // choice_feature_id to null (V39), silently unlinking the feat.
+        if (characterFeatRepository.existsByChoiceFeature_IdIn(ids)) {
+            return conflict("a character took a feat for '" + part.get().getName()
+                    + "' or a choice inside it; it can't be deleted");
         }
         return null;
     }
