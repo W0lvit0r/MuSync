@@ -3628,6 +3628,60 @@ class CharacterEditorServiceTest {
         saveOk(c.getId(), noBackground());
         assertThat(rows(c.getId())).hasSize(1);
         assertThat(reload(c.getId()).getGold()).isEqualTo(7);
+        // No gold is ever received, so nothing is recorded.
+        assertThat(reload(c.getId()).getGoldBackgroundIds()).isEmpty();
+        assertThat(load(player.getId(), c.getId()).getBackgroundsWithGold()).isEmpty();
+    }
+
+    // Owner ruling: a background's gold comes only the first time the
+    // character takes it; its items come with every switch to it.
+    @Test
+    void switchingBackAddsTheItemsButNoGold() {
+        persistBackgrounds();
+        Character c = created(valid());
+
+        saveOk(c.getId(), acolyteDraft());
+        assertThat(reload(c.getId()).getGold()).isEqualTo(15);
+        saveOk(c.getId(), sageDraft());
+        assertThat(reload(c.getId()).getGold()).isEqualTo(25);
+        saveOk(c.getId(), acolyteDraft());
+
+        assertThat(reload(c.getId()).getGold()).isEqualTo(25);
+        assertThat(rows(c.getId())).hasSize(6).allSatisfy(row -> assertThat(row.isFromBackground()).isTrue())
+                .extracting(row -> row.getCatalogItem().getName()).doesNotContain("Ink");
+        assertThat(reload(c.getId()).getGoldBackgroundIds()).containsExactlyInAnyOrder(acolyte.getId(), sage.getId());
+
+        // And to Sage again: its items, no gold.
+        saveOk(c.getId(), sageDraft());
+        assertThat(reload(c.getId()).getGold()).isEqualTo(25);
+        assertThat(rows(c.getId())).extracting(row -> row.getCatalogItem().getName())
+                .containsExactlyInAnyOrder("Ink", "Common Clothes");
+    }
+
+    @Test
+    void clearingAndRePickingAddsNoGold() {
+        persistBackgrounds();
+        Character c = created(withBackground(acolyteDraft()));
+
+        saveOk(c.getId(), noBackground());
+        saveOk(c.getId(), acolyteDraft());
+
+        assertThat(reload(c.getId()).getGold()).isEqualTo(15);
+        assertThat(rows(c.getId())).hasSize(6);
+    }
+
+    @Test
+    void aNewCharactersFirstBackgroundRecordsItsGold() {
+        persistBackgrounds();
+        Character c = created(withBackground(acolyteDraft()));
+
+        assertThat(reload(c.getId()).getGold()).isEqualTo(15);
+        assertThat(reload(c.getId()).getGoldBackgroundIds()).containsExactly(acolyte.getId());
+        assertThat(load(player.getId(), c.getId()).getBackgroundsWithGold()).containsExactly(acolyte.getId());
+
+        // A character without a background has received none.
+        Character plain = created(valid());
+        assertThat(load(player.getId(), plain.getId()).getBackgroundsWithGold()).isEmpty();
     }
 
     // Acolyte: a fixed Insight the species also grants (a duplicate), and a
