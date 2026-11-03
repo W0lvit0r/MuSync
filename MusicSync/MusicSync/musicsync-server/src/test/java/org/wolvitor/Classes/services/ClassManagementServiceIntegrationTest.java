@@ -95,7 +95,9 @@ class ClassManagementServiceIntegrationTest {
                 subclassRepository, catalog,
                 new org.wolvitor.CharacterSheet.services.ImportAdjustmentService(
                         new org.wolvitor.CharacterSheet.derived.SheetCalculator()),
-                new PickedPartGuards(characterPickRepository, characterFeatRepository, featureTree));
+                new PickedPartGuards(characterPickRepository, characterFeatRepository, featureTree,
+                        new FeatPickRules(spellRepository, new org.wolvitor.Spells.services.ClassSpellLists(
+                                spellListRepository, characterClassRepository))));
     }
 
     @Test

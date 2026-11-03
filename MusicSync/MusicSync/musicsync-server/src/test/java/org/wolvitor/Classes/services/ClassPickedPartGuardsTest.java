@@ -23,6 +23,10 @@ import org.wolvitor.common.entitites.User;
 import org.wolvitor.dtos.Classes.FeatureRequestDTO;
 import org.wolvitor.dtos.Classes.OptionRequestDTO;
 import org.wolvitor.dtos.Classes.PickCountRowDTO;
+import org.wolvitor.Spells.entities.Spell;
+import org.wolvitor.Spells.entities.SpellList;
+import org.wolvitor.enums.Ability;
+import org.wolvitor.enums.AbilityPurpose;
 import org.wolvitor.enums.FeatureKind;
 import org.wolvitor.enums.ProficiencyCategory;
 import org.wolvitor.enums.SelectionType;
@@ -295,11 +299,155 @@ class ClassPickedPartGuardsTest {
                 "a character took a feat for 'Class Feat Choice' or a choice inside it; it can't be deleted");
     }
 
+    // An attached feat is the FEAT choice's pick: it counts for the level guards too.
+    @Test
+    void anAttachedFeatCountsAsAPick() {
+        Long id = featChoice(classTree(), "Class Late Feat");
+
+        ResponseEntity<?> raised = classTree().edit(id, choice("Class Late Feat", SelectionType.FEAT, 5,
+                new PickCountRowDTO(5, 1)));
+        assertThat(raised.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(message(raised)).isEqualTo("a level 4 character picked 'Class Late Feat'; it can't move above level 4");
+    }
+
     @Test
     void anAttachedFeatGuardsItsSubclassChoice() {
         Long id = featChoice(subclassTree(), "Subclass Feat Choice");
 
         assertThat(subclassTree().remove(id).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+    }
+
+    // --- abilities, spells and level (FeatService.narrowingProblem's branches) ---
+
+    private static FeatureRequestDTO abilities(String name, boolean repeat, int picks, Ability... allowed) {
+        FeatureRequestDTO request = choice(name, SelectionType.ABILITY, 1, new PickCountRowDTO(1, picks));
+        request.setAbilityPurpose(AbilityPurpose.SCORE_INCREASE);
+        request.setAllowRepeat(repeat);
+        request.setAbilities(List.of(allowed));
+        return request;
+    }
+
+    private void abilityPicksAreGuarded(Tree tree, String name) {
+        Long id = added(tree, abilities(name, true, 2, Ability.STR, Ability.CON));
+        Feature selection = entityManager.find(Feature.class, id);
+        Character character = character(1);
+        character.getPicks().add(CharacterPick.ability(character, selection, Ability.STR));
+        character.getPicks().add(CharacterPick.ability(character, selection, Ability.STR));
+        entityManager.flush();
+
+        ResponseEntity<?> narrowed = tree.edit(id, abilities(name, true, 2, Ability.CON, Ability.DEX));
+        assertThat(narrowed.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(message(narrowed)).isEqualTo("a character picked STR for '" + name + "'; keep it in the allowed abilities");
+
+        ResponseEntity<?> noRepeat = tree.edit(id, abilities(name, false, 2, Ability.STR, Ability.CON));
+        assertThat(noRepeat.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(message(noRepeat)).isEqualTo("a character picked STR twice for '" + name + "'; allowRepeat must stay on");
+
+        assertThat(tree.edit(id, abilities(name, true, 2, Ability.STR, Ability.WIS)).getStatusCode())
+                .isEqualTo(HttpStatus.OK);
+    }
+
+    @Test
+    void classAbilityPicksAreGuarded() {
+        abilityPicksAreGuarded(classTree(), "Class Boost");
+    }
+
+    @Test
+    void subclassAbilityPicksAreGuarded() {
+        abilityPicksAreGuarded(subclassTree(), "Subclass Boost");
+    }
+
+    private static FeatureRequestDTO spells(String name, int spellLevel) {
+        FeatureRequestDTO request = choice(name, SelectionType.SPELLS, 1, new PickCountRowDTO(1, 1));
+        request.setSpellLevel(spellLevel);
+        return request;
+    }
+
+    private void spellPicksAreGuarded(Tree tree, String name) {
+        CharacterClass wizard = entityManager.persist(new CharacterClass(null, null, name + " Wizard", new ArrayList<>()));
+        CharacterClass bard = entityManager.persist(new CharacterClass(null, null, name + " Bard", new ArrayList<>()));
+        Spell fireBolt = new Spell();
+        fireBolt.setName(name + " Fire Bolt");
+        fireBolt.setLevel(0);
+        fireBolt.setAttackRoll(true);
+        entityManager.persist(fireBolt);
+        entityManager.persist(new SpellList(null, campaign.getId(), name + " Wizard list",
+                new ArrayList<>(List.of(wizard)), new ArrayList<>(List.of(fireBolt))));
+        Long id = added(tree, spells(name, 0));
+        Character character = character(1);
+        character.getPicks().add(CharacterPick.spell(character, entityManager.find(Feature.class, id), fireBolt));
+        entityManager.flush();
+        String excluded = "a character picked '" + name + " Fire Bolt' for '" + name
+                + "'; the new spell filter would exclude it";
+
+        ResponseEntity<?> level = tree.edit(id, spells(name, 1));
+        assertThat(level.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(message(level)).isEqualTo(excluded);
+
+        FeatureRequestDTO bardOnly = spells(name, 0);
+        bardOnly.setSpellClassId(bard.getId());
+        assertThat(message(tree.edit(id, bardOnly))).isEqualTo(excluded);
+
+        FeatureRequestDTO ritualOnly = spells(name, 0);
+        ritualOnly.setRitualOnly(true);
+        assertThat(message(tree.edit(id, ritualOnly))).isEqualTo(excluded);
+
+        // Kept: the wizard's list holds it, and it needs an attack roll.
+        FeatureRequestDTO kept = spells(name, 0);
+        kept.setSpellClassId(wizard.getId());
+        kept.setAttackRollOnly(true);
+        assertThat(tree.edit(id, kept).getStatusCode()).isEqualTo(HttpStatus.OK);
+    }
+
+    @Test
+    void classSpellPicksAreGuarded() {
+        spellPicksAreGuarded(classTree(), "Class Cantrip");
+    }
+
+    @Test
+    void subclassSpellPicksAreGuarded() {
+        spellPicksAreGuarded(subclassTree(), "Subclass Cantrip");
+    }
+
+    // The pick-count row in effect at the character's class level counts,
+    // not the largest row; and the choice can't move above that level.
+    private void levelIsGuarded(Tree tree, String name) {
+        Long id = added(tree, languages(name, 2, "ELVISH", "DWARVISH", "GIANT"));
+        Feature selection = entityManager.find(Feature.class, id);
+        Character character = character(3);
+        character.getPicks().add(CharacterPick.value(character, selection, "ELVISH"));
+        character.getPicks().add(CharacterPick.value(character, selection, "DWARVISH"));
+        entityManager.flush();
+
+        FeatureRequestDTO later = languages(name, 2, "ELVISH", "DWARVISH", "GIANT");
+        later.setPickCounts(List.of(new PickCountRowDTO(1, 1), new PickCountRowDTO(5, 2)));
+        ResponseEntity<?> fewer = tree.edit(id, later);
+        assertThat(fewer.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(message(fewer)).isEqualTo("a character made 2 picks for '" + name + "'; it can't allow fewer");
+
+        FeatureRequestDTO raised = languages(name, 2, "ELVISH", "DWARVISH", "GIANT");
+        raised.setLevel(4);
+        raised.setPickCounts(List.of(new PickCountRowDTO(4, 2)));
+        ResponseEntity<?> above = tree.edit(id, raised);
+        assertThat(above.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(message(above)).isEqualTo(
+                "a level 3 character picked '" + name + "'; it can't move above level 3");
+
+        // At the character's level it is fine, and so is a later row on top.
+        FeatureRequestDTO same = languages(name, 2, "ELVISH", "DWARVISH", "GIANT");
+        same.setLevel(3);
+        same.setPickCounts(List.of(new PickCountRowDTO(3, 2), new PickCountRowDTO(5, 3)));
+        assertThat(tree.edit(id, same).getStatusCode()).isEqualTo(HttpStatus.OK);
+    }
+
+    @Test
+    void classLevelIsGuarded() {
+        levelIsGuarded(classTree(), "Class Late Tongues");
+    }
+
+    @Test
+    void subclassLevelIsGuarded() {
+        levelIsGuarded(subclassTree(), "Subclass Late Tongues");
     }
 
     @Test

@@ -51,7 +51,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 // built on SubclassCatalog's effective-set and name rules.
 @DataJpaTest
 @Import({SubclassService.class, SubclassCatalog.class, FeatureTreeOperations.class, ActionPassiveRules.class,
-        PickedPartGuards.class})
+        PickedPartGuards.class, FeatPickRules.class, org.wolvitor.Spells.services.ClassSpellLists.class})
 class SubclassServiceTest {
 
     @Autowired

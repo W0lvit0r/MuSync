@@ -41,7 +41,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 // built on SpeciesCatalog's visibility, leaf and name rules.
 @DataJpaTest
 @Import({SpeciesService.class, SpeciesCatalog.class, FeatureTreeOperations.class, ActionPassiveRules.class,
-        SubclassCatalog.class, PickedPartGuards.class})
+        SubclassCatalog.class, PickedPartGuards.class, FeatPickRules.class,
+        org.wolvitor.Spells.services.ClassSpellLists.class})
 class SpeciesServiceTest {
 
     @Autowired private TestEntityManager entityManager;
@@ -465,6 +466,44 @@ class SpeciesServiceTest {
                 .getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
         entityManager.flush();
         assertThat(pickCount()).isEqualTo(2);
+    }
+
+    // A species choice counts at the character's total level (all class entries).
+    @Test
+    void theTotalLevelIsTheSpeciesBasis() {
+        Species own = persist(campaign.getId(), null, "Goblin (Nox)");
+        Long languageId = addChoice(own, languages(2, "ELVISH", "DWARVISH"));
+        Feature languageChoice = entityManager.find(Feature.class, languageId);
+        Character character = persistCharacter(own);
+        for (int level : new int[] {2, 1}) {
+            org.wolvitor.CharacterSheet.entities.Class entry = new org.wolvitor.CharacterSheet.entities.Class();
+            entry.setCharacter(character);
+            entry.setName("Entry " + level);
+            entry.setLevel(level);
+            entityManager.persist(entry);
+            character.getClasses().add(entry);
+        }
+        character.getPicks().add(CharacterPick.value(character, languageChoice, "ELVISH"));
+        character.getPicks().add(CharacterPick.value(character, languageChoice, "DWARVISH"));
+        entityManager.flush();
+
+        FeatureRequestDTO later = languages(2, "ELVISH", "DWARVISH");
+        later.setPickCounts(List.of(new PickCountRowDTO(1, 1), new PickCountRowDTO(4, 2)));
+        assertThat(message(service.editFeature(campaign.getId(), dm.getId(), own.getId(), languageId, later)))
+                .isEqualTo("a character made 2 picks for 'Pick'; it can't allow fewer");
+
+        FeatureRequestDTO raised = languages(2, "ELVISH", "DWARVISH");
+        raised.setLevel(4);
+        raised.setPickCounts(List.of(new PickCountRowDTO(4, 2)));
+        assertThat(message(service.editFeature(campaign.getId(), dm.getId(), own.getId(), languageId, raised)))
+                .isEqualTo("a level 3 character picked 'Pick'; it can't move above level 3");
+
+        // Level 3 is in effect: a row there is fine.
+        FeatureRequestDTO atThree = languages(2, "ELVISH", "DWARVISH");
+        atThree.setLevel(3);
+        atThree.setPickCounts(List.of(new PickCountRowDTO(3, 2)));
+        assertThat(service.editFeature(campaign.getId(), dm.getId(), own.getId(), languageId, atThree).getStatusCode())
+                .isEqualTo(HttpStatus.OK);
     }
 
     @Test
