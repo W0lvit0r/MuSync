@@ -9,6 +9,9 @@ import java.util.Optional;
 // Tumbleweed's PDF) turned up a "Herbalism Kit" entry MUSYNC-118's original
 // 31-value list didn't cover; Disguise Kit, Forgery Kit and Poisoner's Kit
 // (the other standard PHB "other" tools) are now present too (derived-sheet-values A9).
+// The two vehicle kinds and the Dragonchess / Three-Dragon Ante sets came
+// with the PHB backgrounds (V45); the gaming-set names match V9's items, and
+// fromDisplayName is case-insensitive, so "Vehicles (land)" matches too.
 public enum ToolProficiency {
     ALCHEMISTS_SUPPLIES("Alchemist's Supplies"),
     BREWERS_SUPPLIES("Brewer's Supplies"),
@@ -44,7 +47,11 @@ public enum ToolProficiency {
     HERBALISM_KIT("Herbalism Kit"),
     DISGUISE_KIT("Disguise Kit"),
     FORGERY_KIT("Forgery Kit"),
-    POISONERS_KIT("Poisoner's Kit");
+    POISONERS_KIT("Poisoner's Kit"),
+    VEHICLES_LAND("Vehicles (Land)"),
+    VEHICLES_WATER("Vehicles (Water)"),
+    DRAGONCHESS_SET("Dragonchess Set"),
+    THREE_DRAGON_ANTE_SET("Three-Dragon Ante Set");
 
     private final String displayName;
 

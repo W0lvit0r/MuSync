@@ -40,7 +40,7 @@ public record SeedBackgroundFile(int version, String generatedAt, String source,
 
     // A flat PROFICIENCY choice of `picks` values. `allowedValues` holds enum
     // constant names of the category ("one type of gaming set": DICE_SET,
-    // PLAYING_CARD_SET); empty = any value of the category.
+    // DRAGONCHESS_SET, PLAYING_CARD_SET, THREE_DRAGON_ANTE_SET); empty = any value of the category.
     public record Selection(SelectionType type, ProficiencyCategory proficiencyCategory, int picks,
                             List<String> allowedValues) {
     }

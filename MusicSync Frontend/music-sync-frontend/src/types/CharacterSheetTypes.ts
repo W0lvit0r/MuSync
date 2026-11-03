@@ -176,7 +176,14 @@ export type ToolProficiency =
   | "VIOL"
   | "NAVIGATORS_TOOLS"
   | "THIEVES_TOOLS"
-  | "HERBALISM_KIT";
+  | "HERBALISM_KIT"
+  | "DISGUISE_KIT"
+  | "FORGERY_KIT"
+  | "POISONERS_KIT"
+  | "VEHICLES_LAND"
+  | "VEHICLES_WATER"
+  | "DRAGONCHESS_SET"
+  | "THREE_DRAGON_ANTE_SET";
 export type Language =
   | "COMMON"
   | "DWARVISH"
