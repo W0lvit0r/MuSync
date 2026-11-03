@@ -7,7 +7,7 @@ Seed: `musicsync-server/src/main/resources/seed/srd-backgrounds.json`, version 1
 | Background | Source | Status |
 |---|---|---|
 | Acolyte | SRD 5.1 (Open5e snapshot, CC-BY-4.0) | seeded |
-| The other 12 PHB backgrounds | to be authored | waiting for the owner's approval; a later seed version |
+| The other 12 PHB backgrounds | authored (PHB 2014 mechanics, own text; `input/backgrounds.json`, `"srd": false`) | waiting for the owner's approval (`review-phb-12.md`, `preview/srd-backgrounds.preview.json`); a later seed version |
 
 ## Corrections to the source
 

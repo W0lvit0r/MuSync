@@ -118,7 +118,8 @@
           "selection": {
             "type": "PROFICIENCY",
             "proficiencyCategory": "LANGUAGE",
-            "picks": 2
+            "picks": 2,
+            "allowedValues": []
           },
           "passives": [],
           "curationNote": "Any languages: no allowed values."

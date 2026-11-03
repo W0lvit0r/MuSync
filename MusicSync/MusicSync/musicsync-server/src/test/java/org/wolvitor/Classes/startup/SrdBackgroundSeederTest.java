@@ -175,6 +175,42 @@ class SrdBackgroundSeederTest extends PostgresMigrationTestBase {
                 .allSatisfy(i -> assertThat(i.getCampaignId()).isNull());
     }
 
+    // An authored background's tool choice ("one type of gaming set") carries
+    // allowed values; a reapply replaces them instead of adding duplicates.
+    @Test
+    void toolChoiceAllowedValuesAreStored() {
+        seedPrerequisites();
+        Supplier<Resource> doctored = doctoredFile(root -> {
+            ArrayNode parts = (ArrayNode) root.get("entries").get(0).get("parts");
+            ObjectNode part = parts.addObject();
+            part.put("sourceKey", "acolyte.gaming-set");
+            part.put("name", "Gaming Set");
+            part.put("kind", "CHOICE");
+            part.put("description", "One type of gaming set");
+            ObjectNode selection = part.putObject("selection");
+            selection.put("type", "PROFICIENCY");
+            selection.put("proficiencyCategory", "TOOL");
+            selection.put("picks", 1);
+            selection.putArray("allowedValues").add("DICE_SET").add("PLAYING_CARD_SET");
+            part.putArray("passives");
+            part.putNull("curationNote");
+        });
+        applier(doctored).apply();
+        flushAndClear();
+        forceReapply();
+        applier(doctored).apply();
+        flushAndClear();
+
+        Feature choice = acolyte().getFeatures().stream()
+                .filter(f -> "acolyte.gaming-set".equals(f.getSourceKey())).findFirst().orElseThrow();
+        assertThat(choice.getSelectionType()).isEqualTo(SelectionType.PROFICIENCY);
+        assertThat(choice.getProficiencyCategory()).isEqualTo(ProficiencyCategory.TOOL);
+        assertThat(choice.getPickCounts()).singleElement().satisfies(r -> assertThat(r.getPicks()).isEqualTo(1));
+        assertThat(choice.getAllowedValues()).extracting(v -> v.getProficiencyValue())
+                .containsExactlyInAnyOrder("DICE_SET", "PLAYING_CARD_SET");
+        assertThat(choice.getAllowedValues()).allSatisfy(v -> assertThat(v.getSkillDefinition()).isNull());
+    }
+
     @Test
     void gearItemsAreGlobalGeneralItems() {
         seedPrerequisites();

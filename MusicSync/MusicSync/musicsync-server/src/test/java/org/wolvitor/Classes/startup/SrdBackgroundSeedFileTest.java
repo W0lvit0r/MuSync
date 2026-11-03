@@ -32,6 +32,7 @@ class SrdBackgroundSeedFileTest {
 
     private static SeedBackgroundFile file;
     private static String gearSql;
+    private static String weaponSql;
 
     @BeforeAll
     static void load() throws IOException {
@@ -47,6 +48,16 @@ class SrdBackgroundSeedFileTest {
             assertThat(in).isNotNull();
             gearSql = new String(in.readAllBytes(), StandardCharsets.UTF_8);
         }
+        try (InputStream in = SrdBackgroundSeedFileTest.class
+                .getResourceAsStream("/db/migration/V8__seed_mundane_weapons_and_armor.sql")) {
+            assertThat(in).isNotNull();
+            weaponSql = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        }
+    }
+
+    // A catalogue name as the migrations' SQL literals spell it ("Thieves'' Tools").
+    private static String sqlLiteral(String name) {
+        return "'" + name.replace("'", "''") + "'";
     }
 
     private static Entry acolyte() {
@@ -89,6 +100,7 @@ class SrdBackgroundSeedFileTest {
         assertThat(languages.selection().type()).isEqualTo(SelectionType.PROFICIENCY);
         assertThat(languages.selection().proficiencyCategory()).isEqualTo(ProficiencyCategory.LANGUAGE);
         assertThat(languages.selection().picks()).isEqualTo(2);
+        assertThat(languages.selection().allowedValues()).isEmpty();
         assertThat(languages.passives()).isEmpty();
 
         Part shelter = e.parts().get(2);
@@ -111,13 +123,15 @@ class SrdBackgroundSeedFileTest {
         assertThat(file.gearItems()).extracting(GearItem::name)
                 .containsExactly("Prayer Book", "Prayer Wheel", "Incense", "Vestments");
         for (GearItem g : file.gearItems()) {
-            assertThat(gearSql).as("%s must not already be in V9", g.name()).doesNotContain("'" + g.name() + "'");
+            assertThat(gearSql).as("%s must not already be in V9", g.name()).doesNotContain(sqlLiteral(g.name()));
+            assertThat(weaponSql).as("%s must not already be in V8", g.name()).doesNotContain(sqlLiteral(g.name()));
             assertThat(g.weight()).as(g.name()).isNull();
             assertThat(g.value()).as(g.name()).isNull();
         }
     }
 
-    // Every equipment name is a gear item of this file or in V9.
+    // Every equipment name is a gear item of this file, in V9 (gear, tools)
+    // or in V8 (weapons, e.g. a belaying pin as a Club).
     @Test
     void equipmentNamesAreKnownItems() {
         Set<String> gear = new HashSet<>();
@@ -128,8 +142,9 @@ class SrdBackgroundSeedFileTest {
                 assertThat(q.items()).isNotEmpty();
                 if (q.items().size() > 1) assertThat(q.label()).isNotBlank();
                 for (String item : q.items()) {
-                    assertThat(gear.contains(item) || gearSql.contains("'" + item + "'"))
-                            .as("%s names '%s', which is neither a gear item nor in V9", e.sourceKey(), item).isTrue();
+                    assertThat(gear.contains(item) || gearSql.contains(sqlLiteral(item))
+                            || weaponSql.contains(sqlLiteral(item)))
+                            .as("%s names '%s', which is neither a gear item nor in V9/V8", e.sourceKey(), item).isTrue();
                 }
             }
         }
@@ -154,6 +169,12 @@ class SrdBackgroundSeedFileTest {
                     assertThat(p.selection()).isNotNull();
                     assertThat(p.selection().picks()).isGreaterThanOrEqualTo(1);
                     assertThat(p.passives()).isEmpty();
+                    // A background's choice is Options or Proficiency (BackgroundService);
+                    // the seed holds Proficiency only.
+                    assertThat(p.selection().type()).as(p.sourceKey()).isEqualTo(SelectionType.PROFICIENCY);
+                    SeedSelectionChecks.check(p.sourceKey(), p.selection().type(),
+                            p.selection().proficiencyCategory(), p.selection().allowedValues(), List.of(), null,
+                            null, false, List.of(p.selection().picks()), false);
                 } else {
                     assertThat(p.kind()).isEqualTo(FeatureKind.GRANTED);
                     assertThat(p.selection()).isNull();
