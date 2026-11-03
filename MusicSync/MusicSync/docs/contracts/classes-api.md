@@ -669,6 +669,13 @@ Body (POST and PUT, same shape):
 - `400` on the field rules above. `404` if the class or (for PUT/DELETE)
   the feature doesn't exist under it.
 - Deleting a Feature deletes every Action/Damage beneath it.
+- On a **species** (`species/{speciesId}/features`) or a background (§13),
+  removing a part a character has picked, or one holding a picked option,
+  answers `409 a character has picked 'X' or something inside it; it can't be
+  deleted`; an edit that would strand a pick answers `409 a character made N
+  picks for 'X'; it can't allow fewer` or `409 a character picked 'V' for 'X';
+  keep it in the allowed list` (also for a category change). Class and
+  subclass trees have no such guard yet.
 
 ### Proficiency choices (`kind: "CHOICE"`, `selectionType: "PROFICIENCY"`)
 
