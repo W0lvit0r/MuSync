@@ -1,5 +1,10 @@
 package org.wolvitor.Presence.controller;
 
+import org.springframework.messaging.MessageDeliveryException;
+import org.wolvitor.common.auth.UserPrincipal;
+
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -33,11 +38,24 @@ class PresenceWebSocketControllerTest {
     }
 
     @Test
-    void joinRegistersPresenceAndBroadcastsTheBoard() {
-        controller.join(1L, new PresenceJoinRequestDTO(5L), accessorFor("session-1"));
+    void joinRegistersPresenceOfTheAuthenticatedUserAndBroadcastsTheBoard() {
+        SimpMessageHeaderAccessor accessor = accessorFor("session-1");
+        accessor.setUser(new UserPrincipal(5L));
+
+        // The payload names someone else: the session's user wins.
+        controller.join(1L, new PresenceJoinRequestDTO(99L), accessor);
 
         verify(presenceService).join("session-1", 1L, 5L);
         verify(playerBoardBroadcaster).broadcast(1L);
+    }
+
+    @Test
+    void joinWithoutAnAuthenticatedUserIsRefused() {
+        assertThatThrownBy(() -> controller.join(1L, new PresenceJoinRequestDTO(5L), accessorFor("session-1")))
+                .isInstanceOf(MessageDeliveryException.class);
+
+        verify(presenceService, never()).join(org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
     }
 
     @Test

@@ -1,5 +1,6 @@
 package org.wolvitor.CharacterSheet.controller;
 
+import org.wolvitor.common.auth.AuthContext;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -49,7 +50,7 @@ class CharacterUseStateControllerTest {
                 .when(characterUseStateService).setUseState(eq(1L), eq(99L), eq(7L), any());
 
         mockMvc.perform(put("/api/1/characters/7/use-state")
-                        .param("userId", "99")
+                        .requestAttr(AuthContext.CURRENT_USER_ID, 99L)
                         .contentType("application/json")
                         .content("{\"spellEffectId\":5,\"used\":1}"))
                 .andExpect(status().isOk())
@@ -69,7 +70,7 @@ class CharacterUseStateControllerTest {
                 .when(characterUseStateService).setUseState(eq(1L), eq(99L), eq(7L), any());
 
         mockMvc.perform(put("/api/1/characters/7/use-state")
-                        .param("userId", "99")
+                        .requestAttr(AuthContext.CURRENT_USER_ID, 99L)
                         .contentType("application/json")
                         .content("{\"used\":1}"))
                 .andExpect(status().isBadRequest())
@@ -83,7 +84,7 @@ class CharacterUseStateControllerTest {
                 .when(characterUseStateService).rest(eq(1L), eq(99L), eq(7L), any());
 
         mockMvc.perform(post("/api/1/characters/7/rest")
-                        .param("userId", "99")
+                        .requestAttr(AuthContext.CURRENT_USER_ID, 99L)
                         .contentType("application/json")
                         .content("{\"restType\":\"LONG_REST\"}"))
                 .andExpect(status().isOk())
@@ -103,7 +104,7 @@ class CharacterUseStateControllerTest {
                 .when(characterUseStateService).rest(eq(1L), eq(5L), eq(7L), any());
 
         mockMvc.perform(post("/api/1/characters/7/rest")
-                        .param("userId", "5")
+                        .requestAttr(AuthContext.CURRENT_USER_ID, 5L)
                         .contentType("application/json")
                         .content("{\"restType\":\"SHORT_REST\"}"))
                 .andExpect(status().isForbidden());

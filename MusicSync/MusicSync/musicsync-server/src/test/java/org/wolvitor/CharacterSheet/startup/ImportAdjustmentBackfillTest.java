@@ -92,7 +92,7 @@ class ImportAdjustmentBackfillTest extends PostgresMigrationTestBase {
 
     @BeforeEach
     void seed() {
-        owner = entityManager.persist(new User(null, "Owner", "owner@backfill.invalid", null, null, true, null));
+        owner = entityManager.persist(new User(null, "Owner", "owner@backfill.invalid", null, null, true, null, null));
         campaign = entityManager.persist(new Campaign("Backfill Campaign", "code-backfill",
                 new ArrayList<>(List.of(owner)), owner, Collections.emptyList(),
                 new SettingsEntity(null, "Backfill Campaign", false)));

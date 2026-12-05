@@ -18,4 +18,13 @@ public interface CampaignRepository extends JpaRepository<Campaign, Long> {
             "WHERE :passcode = c.passcode")
     Optional<Campaign> findByPasscode(@Param("passcode") String passcode);
 
+    // Used by the auth interceptor on every campaign-scoped request, so it is a
+    // single query instead of loading the campaign with its member list.
+    @Query("SELECT COUNT(c) > 0 FROM Campaign c LEFT JOIN c.users u " +
+            "WHERE c.id = :campaignId AND (u.id = :userId OR c.owner.id = :userId)")
+    boolean isMember(@Param("campaignId") Long campaignId, @Param("userId") Long userId);
+
+    @Query("SELECT COUNT(c) > 0 FROM Campaign c " +
+            "WHERE c.id = :campaignId AND c.owner.id = :userId")
+    boolean isOwner(@Param("campaignId") Long campaignId, @Param("userId") Long userId);
 }

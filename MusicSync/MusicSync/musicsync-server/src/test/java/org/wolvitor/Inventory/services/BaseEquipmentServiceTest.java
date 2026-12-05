@@ -51,8 +51,8 @@ class BaseEquipmentServiceTest {
     private BaseEquipmentService baseEquipmentService;
 
     private Campaign campaign() {
-        User dm = new User(99L, "DM", "dm@example.invalid", null, null, true, null);
-        User player = new User(5L, "Player", "p@example.invalid", null, null, true, null);
+        User dm = new User(99L, "DM", "dm@example.invalid", null, null, true, null, null);
+        User player = new User(5L, "Player", "p@example.invalid", null, null, true, null, null);
         return new Campaign(1L, "Test Campaign", "code", List.of(dm, player), dm, List.of(), null);
     }
 

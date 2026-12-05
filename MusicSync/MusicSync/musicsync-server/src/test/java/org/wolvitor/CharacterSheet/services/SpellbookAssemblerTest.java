@@ -780,7 +780,7 @@ class SpellbookAssemblerTest {
 
     // character() is owned by OWNER_ID; the campaign's DM is DM.
     private static final long OWNER_ID = 3L;
-    private static final User DM = new User(77L, "Dungeon Mistress", "dm@example.invalid", null, null, true, null);
+    private static final User DM = new User(77L, "Dungeon Mistress", "dm@example.invalid", null, null, true, null, null);
 
     @Test
     void aRowTheDmLastChangedIsMarkedAndNamedInPrepared() {

@@ -320,7 +320,7 @@ class UseCostValidationTest {
     }
 
     private void givenDmCampaign(long campaignId, long dmId) {
-        User dm = new User(dmId, "DM", "dm@example.invalid", null, null, true, null);
+        User dm = new User(dmId, "DM", "dm@example.invalid", null, null, true, null, null);
         when(campaignRepository.findById(campaignId)).thenReturn(Optional.of(
                 new Campaign(campaignId, "Test Campaign", "code", List.of(dm), dm, List.of(), null)));
     }

@@ -1,5 +1,6 @@
 package org.wolvitor.Inventory.controller;
 
+import org.wolvitor.common.auth.AuthContext;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -52,7 +53,7 @@ class CharacterActionControllerTest {
         doReturn(ResponseEntity.ok(List.of(row)))
                 .when(characterActionService).listCharacterActions(1L, 5L, 7L);
 
-        mockMvc.perform(get("/api/1/characters/7/actions").param("userId", "5"))
+        mockMvc.perform(get("/api/1/characters/7/actions").requestAttr(AuthContext.CURRENT_USER_ID, 5L))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].sourceType").value("ITEM"))
                 .andExpect(jsonPath("$[0].inventoryEntryId").value(30))
@@ -70,7 +71,7 @@ class CharacterActionControllerTest {
         doReturn(ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("message", "nope")))
                 .when(characterActionService).listCharacterActions(1L, 6L, 7L);
 
-        mockMvc.perform(get("/api/1/characters/7/actions").param("userId", "6"))
+        mockMvc.perform(get("/api/1/characters/7/actions").requestAttr(AuthContext.CURRENT_USER_ID, 6L))
                 .andExpect(status().isForbidden());
     }
 }

@@ -1,5 +1,6 @@
 package org.wolvitor.Inventory.controller;
 
+import org.wolvitor.common.auth.AuthContext;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -65,7 +66,7 @@ class CharacterInventoryControllerTest {
         doReturn(ResponseEntity.ok(List.of(new InventoryCharacterDTO(7L, "Ivy", 5L, "Owner"))))
                 .when(characterInventoryService).listInventoryCharacters(1L, 99L);
 
-        mockMvc.perform(get("/api/1/inventory/characters").param("userId", "99"))
+        mockMvc.perform(get("/api/1/inventory/characters").requestAttr(AuthContext.CURRENT_USER_ID, 99L))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].characterId").value(7))
                 .andExpect(jsonPath("$[0].name").value("Ivy"))
@@ -78,7 +79,7 @@ class CharacterInventoryControllerTest {
         when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
         doReturn(ResponseEntity.ok(inventory())).when(characterInventoryService).getCharacterInventory(1L, 5L, 7L);
 
-        mockMvc.perform(get("/api/1/characters/7/inventory").param("userId", "5"))
+        mockMvc.perform(get("/api/1/characters/7/inventory").requestAttr(AuthContext.CURRENT_USER_ID, 5L))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value(30))
                 .andExpect(jsonPath("$[0].characterId").value(7))
@@ -96,13 +97,13 @@ class CharacterInventoryControllerTest {
         doReturn(ResponseEntity.ok(inventory()))
                 .when(characterInventoryService).moveToParty(eq(1L), eq(5L), eq(7L), eq(30L), any(InventoryQuantityRequestDTO.class));
 
-        mockMvc.perform(post("/api/1/characters/7/inventory").param("userId", "5")
+        mockMvc.perform(post("/api/1/characters/7/inventory").requestAttr(AuthContext.CURRENT_USER_ID, 5L)
                         .contentType(MediaType.APPLICATION_JSON).content("{\"catalogItemId\":20,\"quantity\":2}"))
                 .andExpect(status().isOk());
-        mockMvc.perform(post("/api/1/characters/7/inventory/30/remove").param("userId", "99")
+        mockMvc.perform(post("/api/1/characters/7/inventory/30/remove").requestAttr(AuthContext.CURRENT_USER_ID, 99L)
                         .contentType(MediaType.APPLICATION_JSON).content("{\"quantity\":1}"))
                 .andExpect(status().isOk());
-        mockMvc.perform(post("/api/1/characters/7/inventory/30/move-to-party").param("userId", "5")
+        mockMvc.perform(post("/api/1/characters/7/inventory/30/move-to-party").requestAttr(AuthContext.CURRENT_USER_ID, 5L)
                         .contentType(MediaType.APPLICATION_JSON).content("{\"quantity\":3}"))
                 .andExpect(status().isOk());
 
@@ -120,7 +121,7 @@ class CharacterInventoryControllerTest {
         when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
         doReturn(ResponseEntity.ok(List.of())).when(characterInventoryService).getPartyInventory(1L, 6L);
 
-        mockMvc.perform(get("/api/1/party-inventory").param("userId", "6"))
+        mockMvc.perform(get("/api/1/party-inventory").requestAttr(AuthContext.CURRENT_USER_ID, 6L))
                 .andExpect(status().isOk());
     }
 
@@ -130,7 +131,7 @@ class CharacterInventoryControllerTest {
         doReturn(ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("message", "nope")))
                 .when(characterInventoryService).getCharacterInventory(1L, 6L, 7L);
 
-        mockMvc.perform(get("/api/1/characters/7/inventory").param("userId", "6"))
+        mockMvc.perform(get("/api/1/characters/7/inventory").requestAttr(AuthContext.CURRENT_USER_ID, 6L))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.message").value("nope"));
     }
@@ -141,7 +142,7 @@ class CharacterInventoryControllerTest {
         doReturn(ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", "A character can be attuned to at most 3 items.")))
                 .when(characterInventoryService).setAttunement(eq(1L), eq(5L), eq(7L), eq(31L), any(AttunementRequestDTO.class));
 
-        mockMvc.perform(put("/api/1/characters/7/inventory/31/attunement").param("userId", "5")
+        mockMvc.perform(put("/api/1/characters/7/inventory/31/attunement").requestAttr(AuthContext.CURRENT_USER_ID, 5L)
                         .contentType(MediaType.APPLICATION_JSON).content("{\"attuned\":true}"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.message").value("A character can be attuned to at most 3 items."));
@@ -155,9 +156,9 @@ class CharacterInventoryControllerTest {
     void theOldUserBasedRoutesAreGone() throws Exception {
         when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
 
-        mockMvc.perform(get("/api/1/inventory/5").param("userId", "5"))
+        mockMvc.perform(get("/api/1/inventory/5").requestAttr(AuthContext.CURRENT_USER_ID, 5L))
                 .andExpect(status().isNotFound());
-        mockMvc.perform(put("/api/1/inventory/5/items/20").param("userId", "5")
+        mockMvc.perform(put("/api/1/inventory/5/items/20").requestAttr(AuthContext.CURRENT_USER_ID, 5L)
                         .contentType(MediaType.APPLICATION_JSON).content("{\"quantity\":1}"))
                 .andExpect(status().isNotFound());
     }

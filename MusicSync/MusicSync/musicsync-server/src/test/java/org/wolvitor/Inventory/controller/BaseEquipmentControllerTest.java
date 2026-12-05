@@ -1,5 +1,6 @@
 package org.wolvitor.Inventory.controller;
 
+import org.wolvitor.common.auth.AuthContext;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -55,7 +56,7 @@ class BaseEquipmentControllerTest {
                 2, 0, null, false, 12.0, new BigDecimal("10.00"));
         doReturn(ResponseEntity.ok(List.of(hide))).when(baseEquipmentService).listBaseArmors(eq(1L), eq(5L));
 
-        mockMvc.perform(get("/api/1/base-armors").param("userId", "5"))
+        mockMvc.perform(get("/api/1/base-armors").requestAttr(AuthContext.CURRENT_USER_ID, 5L))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].armorType").value("HIDE"))
                 .andExpect(jsonPath("$[0].name").value("Hide"))
@@ -74,7 +75,7 @@ class BaseEquipmentControllerTest {
                 new BigDecimal("1.00"), WeaponMastery.SAP);
         doReturn(ResponseEntity.ok(List.of(spear))).when(baseEquipmentService).listBaseWeapons(eq(1L), eq(5L));
 
-        mockMvc.perform(get("/api/1/base-weapons").param("userId", "5"))
+        mockMvc.perform(get("/api/1/base-weapons").requestAttr(AuthContext.CURRENT_USER_ID, 5L))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].weaponType").value("SPEAR"))
                 .andExpect(jsonPath("$[0].martial").value(false))
@@ -94,10 +95,10 @@ class BaseEquipmentControllerTest {
         doReturn(ResponseEntity.notFound().build())
                 .when(baseEquipmentService).listBaseWeapons(eq(9L), eq(42L));
 
-        mockMvc.perform(get("/api/1/base-armors").param("userId", "42"))
+        mockMvc.perform(get("/api/1/base-armors").requestAttr(AuthContext.CURRENT_USER_ID, 42L))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.message").value("nope"));
-        mockMvc.perform(get("/api/9/base-weapons").param("userId", "42"))
+        mockMvc.perform(get("/api/9/base-weapons").requestAttr(AuthContext.CURRENT_USER_ID, 42L))
                 .andExpect(status().isNotFound());
     }
 
@@ -112,11 +113,11 @@ class BaseEquipmentControllerTest {
     void thereAreNoWriteRoutes() throws Exception {
         when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
 
-        mockMvc.perform(post("/api/1/base-armors").param("userId", "99"))
+        mockMvc.perform(post("/api/1/base-armors").requestAttr(AuthContext.CURRENT_USER_ID, 99L))
                 .andExpect(status().isMethodNotAllowed());
-        mockMvc.perform(put("/api/1/base-weapons").param("userId", "99"))
+        mockMvc.perform(put("/api/1/base-weapons").requestAttr(AuthContext.CURRENT_USER_ID, 99L))
                 .andExpect(status().isMethodNotAllowed());
-        mockMvc.perform(delete("/api/1/base-weapons").param("userId", "99"))
+        mockMvc.perform(delete("/api/1/base-weapons").requestAttr(AuthContext.CURRENT_USER_ID, 99L))
                 .andExpect(status().isMethodNotAllowed());
     }
 }

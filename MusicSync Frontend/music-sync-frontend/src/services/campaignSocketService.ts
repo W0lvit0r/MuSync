@@ -1,5 +1,6 @@
 import { Client, StompSubscription } from "@stomp/stompjs";
 import { SERVER_URL_WS } from "@/config";
+import { loadAuthData } from "@/utils/storage";
 
 interface ConnectHandler {
   id: number;
@@ -35,8 +36,19 @@ export function connect(campaignId: number) {
   // once it is no longer the current client.
   const thisClient: Client = new Client({
     webSocketFactory: () => new WebSocket(`${SERVER_URL_WS}/ws`),
+    // The server only accepts a STOMP CONNECT that carries the user's JWT.
+    // Read it before every (re)connect, so a reconnect after the token was
+    // renewed by a fresh login uses the current one.
+    beforeConnect: async () => {
+      const auth = await loadAuthData();
+      thisClient.connectHeaders = auth?.jwt
+        ? { Authorization: `Bearer ${auth.jwt}` }
+        : {};
+    },
     reconnectDelay: 5000,
-    debug: (msg) => console.log(msg),
+    // stompjs logs every outgoing frame, CONNECT included: keep the token out of the console.
+    debug: (msg) =>
+      console.log(msg.replace(/(Authorization:Bearer )\S+/g, "$1<redacted>")),
     onConnect: () => {
       if (client !== thisClient) return;
       console.log(`✅ Campaign socket connected (campaign ${campaignId}).`);

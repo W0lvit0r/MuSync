@@ -75,14 +75,14 @@ class SubclassServiceTest {
     @BeforeEach
     void seedCampaigns() {
         dm = entityManager.persist(new User(null, "DM", "dm@subclass-service.invalid",
-                null, null, true, null));
+                null, null, true, null, null));
         Campaign seeded = entityManager.persist(new Campaign("Subclass Service Campaign", "code-ss-1",
                 new ArrayList<>(List.of(dm)), dm, Collections.emptyList(),
                 new SettingsEntity(null, "Subclass Service Campaign", false)));
         campaign = seeded;
 
         User otherDm = entityManager.persist(new User(null, "Other DM", "other-dm@subclass-service.invalid",
-                null, null, true, null));
+                null, null, true, null, null));
         otherCampaign = entityManager.persist(new Campaign("Other Campaign", "code-ss-2",
                 new ArrayList<>(List.of(otherDm)), otherDm, Collections.emptyList(),
                 new SettingsEntity(null, "Other Campaign", false)));
@@ -126,7 +126,7 @@ class SubclassServiceTest {
     @Test
     void nonDmIsForbiddenOnEveryRoute() {
         User member = entityManager.persist(new User(null, "Member", "member@subclass-service.invalid",
-                null, null, true, null));
+                null, null, true, null, null));
         SubclassRequestDTO request = new SubclassRequestDTO(1L, "X");
         assertThat(service.listGroups(campaign.getId(), member.getId()).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
         assertThat(service.getSubclass(campaign.getId(), member.getId(), 1L).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);

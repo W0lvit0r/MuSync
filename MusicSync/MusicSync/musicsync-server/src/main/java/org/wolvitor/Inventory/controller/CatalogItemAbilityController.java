@@ -1,5 +1,6 @@
 package org.wolvitor.Inventory.controller;
 
+import org.wolvitor.common.auth.CurrentUser;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -8,7 +9,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.wolvitor.Inventory.services.ItemAbilityService;
 import org.wolvitor.dtos.Classes.ActionRequestDTO;
@@ -28,7 +28,7 @@ public class CatalogItemAbilityController {
     public ResponseEntity<?> addAction(
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("itemId") Long itemId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody ActionRequestDTO request) {
         return itemAbilityService.addAction(campaignId, userId, itemId, request);
     }
@@ -38,7 +38,7 @@ public class CatalogItemAbilityController {
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("itemId") Long itemId,
             @PathVariable("actionId") Long actionId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody ActionRequestDTO request) {
         return itemAbilityService.editAction(campaignId, userId, itemId, actionId, request);
     }
@@ -48,7 +48,7 @@ public class CatalogItemAbilityController {
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("itemId") Long itemId,
             @PathVariable("actionId") Long actionId,
-            @RequestParam("userId") Long userId) {
+            @CurrentUser Long userId) {
         return itemAbilityService.removeAction(campaignId, userId, itemId, actionId);
     }
 
@@ -56,7 +56,7 @@ public class CatalogItemAbilityController {
     public ResponseEntity<?> addPassive(
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("itemId") Long itemId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody PassiveRequestDTO request) {
         return itemAbilityService.addPassive(campaignId, userId, itemId, request);
     }
@@ -66,7 +66,7 @@ public class CatalogItemAbilityController {
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("itemId") Long itemId,
             @PathVariable("passiveId") Long passiveId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody PassiveRequestDTO request) {
         return itemAbilityService.editPassive(campaignId, userId, itemId, passiveId, request);
     }
@@ -76,7 +76,7 @@ public class CatalogItemAbilityController {
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("itemId") Long itemId,
             @PathVariable("passiveId") Long passiveId,
-            @RequestParam("userId") Long userId) {
+            @CurrentUser Long userId) {
         return itemAbilityService.removePassive(campaignId, userId, itemId, passiveId);
     }
 
@@ -85,7 +85,7 @@ public class CatalogItemAbilityController {
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("itemId") Long itemId,
             @PathVariable("passiveId") Long passiveId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody EffectRequestDTO request) {
         return itemAbilityService.addEffect(campaignId, userId, itemId, passiveId, request);
     }
@@ -97,7 +97,7 @@ public class CatalogItemAbilityController {
             @PathVariable("passiveId") Long passiveId,
             @PathVariable("effectType") String effectType,
             @PathVariable("effectId") Long effectId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody EffectRequestDTO request) {
         return itemAbilityService.editEffect(campaignId, userId, itemId, passiveId, effectType, effectId, request);
     }
@@ -109,7 +109,7 @@ public class CatalogItemAbilityController {
             @PathVariable("passiveId") Long passiveId,
             @PathVariable("effectType") String effectType,
             @PathVariable("effectId") Long effectId,
-            @RequestParam("userId") Long userId) {
+            @CurrentUser Long userId) {
         return itemAbilityService.removeEffect(campaignId, userId, itemId, passiveId, effectType, effectId);
     }
 }

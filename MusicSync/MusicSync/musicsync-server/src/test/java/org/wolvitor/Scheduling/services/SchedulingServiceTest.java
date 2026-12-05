@@ -59,8 +59,8 @@ class SchedulingServiceTest {
     }
 
     private Campaign campaignWithOwnerAndPlayer(long ownerId, long playerId) {
-        User owner = new User(ownerId, "DM", "dm@example.invalid", null, null, true, null);
-        User player = new User(playerId, "Player", "player@example.invalid", null, null, true, null);
+        User owner = new User(ownerId, "DM", "dm@example.invalid", null, null, true, null, null);
+        User player = new User(playerId, "Player", "player@example.invalid", null, null, true, null, null);
         return new Campaign(1L, "Test Campaign", "code", List.of(player), owner, Collections.emptyList(), null);
     }
 
@@ -322,8 +322,8 @@ class SchedulingServiceTest {
     void getPossibleDatesIncludesOverlappingWindowForConsideredPlayers() {
         Campaign campaign = campaignWithOwnerAndPlayer(99L, 5L);
         campaign.setUsers(List.of(
-                new User(5L, "A", "a@example.invalid", null, null, true, null),
-                new User(6L, "B", "b@example.invalid", null, null, true, null)));
+                new User(5L, "A", "a@example.invalid", null, null, true, null, null),
+                new User(6L, "B", "b@example.invalid", null, null, true, null, null)));
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaign));
         LocalDate day = LocalDate.now().withDayOfMonth(1);
         when(dmStrikeoutRepository.findByCampaignId(1L)).thenReturn(List.of());

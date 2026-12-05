@@ -1,5 +1,6 @@
 package org.wolvitor.Classes.controller;
 
+import org.wolvitor.common.auth.CurrentUser;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -25,7 +26,7 @@ public class ClassController {
     @GetMapping("/{campaignId}/classes")
     public ResponseEntity<?> listClasses(
             @PathVariable("campaignId") Long campaignId,
-            @RequestParam("userId") Long userId) {
+            @CurrentUser Long userId) {
         return classManagementService.listClasses(campaignId, userId);
     }
 
@@ -33,14 +34,14 @@ public class ClassController {
     public ResponseEntity<?> getClass(
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("classId") Long classId,
-            @RequestParam("userId") Long userId) {
+            @CurrentUser Long userId) {
         return classManagementService.getClass(campaignId, userId, classId);
     }
 
     @PostMapping("/{campaignId}/classes")
     public ResponseEntity<?> createClass(
             @PathVariable("campaignId") Long campaignId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody ClassRequestDTO request) {
         return classManagementService.createClass(campaignId, userId, request);
     }
@@ -51,7 +52,7 @@ public class ClassController {
     public ResponseEntity<?> updateClass(
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("classId") Long classId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody UpdateClassRequestDTO request) {
         return classManagementService.updateClass(campaignId, userId, classId, request);
     }
@@ -60,7 +61,7 @@ public class ClassController {
     public ResponseEntity<?> setBudgets(
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("classId") Long classId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody ClassSpellBudgetsRequestDTO request) {
         return classManagementService.setBudgets(campaignId, userId, classId, request);
     }
@@ -69,7 +70,7 @@ public class ClassController {
     public ResponseEntity<?> setReplaces(
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("classId") Long classId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody ClassReplacesRequestDTO request) {
         return classManagementService.setReplaces(campaignId, userId, classId, request);
     }
@@ -80,7 +81,7 @@ public class ClassController {
     public ResponseEntity<?> copyClass(
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("classId") Long classId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody(required = false) ClassCopyRequestDTO request) {
         return classManagementService.copyClass(campaignId, userId, classId, request);
     }
@@ -89,7 +90,7 @@ public class ClassController {
     public ResponseEntity<?> deleteClass(
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("classId") Long classId,
-            @RequestParam("userId") Long userId) {
+            @CurrentUser Long userId) {
         return classManagementService.deleteClass(campaignId, userId, classId);
     }
 
@@ -97,7 +98,7 @@ public class ClassController {
     public ResponseEntity<?> addFeature(
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("classId") Long classId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody FeatureRequestDTO request) {
         return classManagementService.addFeature(campaignId, userId, classId, request);
     }
@@ -107,7 +108,7 @@ public class ClassController {
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("classId") Long classId,
             @PathVariable("featureId") Long featureId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody FeatureRequestDTO request) {
         return classManagementService.editFeature(campaignId, userId, classId, featureId, request);
     }
@@ -117,7 +118,7 @@ public class ClassController {
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("classId") Long classId,
             @PathVariable("featureId") Long featureId,
-            @RequestParam("userId") Long userId) {
+            @CurrentUser Long userId) {
         return classManagementService.removeFeature(campaignId, userId, classId, featureId);
     }
 
@@ -126,7 +127,7 @@ public class ClassController {
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("classId") Long classId,
             @PathVariable("choiceId") Long choiceId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody OptionRequestDTO request) {
         return classManagementService.addOption(campaignId, userId, classId, choiceId, request);
     }
@@ -136,7 +137,7 @@ public class ClassController {
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("classId") Long classId,
             @PathVariable("featureId") Long featureId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody ActionRequestDTO request) {
         return classManagementService.addAction(campaignId, userId, classId, featureId, request);
     }
@@ -147,7 +148,7 @@ public class ClassController {
             @PathVariable("classId") Long classId,
             @PathVariable("featureId") Long featureId,
             @PathVariable("actionId") Long actionId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody ActionRequestDTO request) {
         return classManagementService.editAction(campaignId, userId, classId, featureId, actionId, request);
     }
@@ -158,7 +159,7 @@ public class ClassController {
             @PathVariable("classId") Long classId,
             @PathVariable("featureId") Long featureId,
             @PathVariable("actionId") Long actionId,
-            @RequestParam("userId") Long userId) {
+            @CurrentUser Long userId) {
         return classManagementService.removeAction(campaignId, userId, classId, featureId, actionId);
     }
 
@@ -167,7 +168,7 @@ public class ClassController {
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("classId") Long classId,
             @PathVariable("featureId") Long featureId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody PassiveRequestDTO request) {
         return classManagementService.addPassive(campaignId, userId, classId, featureId, request);
     }
@@ -178,7 +179,7 @@ public class ClassController {
             @PathVariable("classId") Long classId,
             @PathVariable("featureId") Long featureId,
             @PathVariable("passiveId") Long passiveId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody PassiveRequestDTO request) {
         return classManagementService.editPassive(campaignId, userId, classId, featureId, passiveId, request);
     }
@@ -189,7 +190,7 @@ public class ClassController {
             @PathVariable("classId") Long classId,
             @PathVariable("featureId") Long featureId,
             @PathVariable("passiveId") Long passiveId,
-            @RequestParam("userId") Long userId) {
+            @CurrentUser Long userId) {
         return classManagementService.removePassive(campaignId, userId, classId, featureId, passiveId);
     }
 
@@ -199,7 +200,7 @@ public class ClassController {
             @PathVariable("classId") Long classId,
             @PathVariable("featureId") Long featureId,
             @PathVariable("passiveId") Long passiveId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody EffectRequestDTO request) {
         return classManagementService.addEffect(campaignId, userId, classId, featureId, passiveId, request);
     }
@@ -212,7 +213,7 @@ public class ClassController {
             @PathVariable("passiveId") Long passiveId,
             @PathVariable("effectType") String effectType,
             @PathVariable("effectId") Long effectId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody EffectRequestDTO request) {
         return classManagementService.editEffect(campaignId, userId, classId, featureId, passiveId, effectType, effectId, request);
     }
@@ -225,7 +226,7 @@ public class ClassController {
             @PathVariable("passiveId") Long passiveId,
             @PathVariable("effectType") String effectType,
             @PathVariable("effectId") Long effectId,
-            @RequestParam("userId") Long userId) {
+            @CurrentUser Long userId) {
         return classManagementService.removeEffect(campaignId, userId, classId, featureId, passiveId, effectType, effectId);
     }
 }

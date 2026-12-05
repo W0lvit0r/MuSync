@@ -1,5 +1,6 @@
 package org.wolvitor.ConsentSheet.controller;
 
+import org.wolvitor.common.auth.CurrentUser;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -18,14 +19,14 @@ public class ConsentItemController {
     @GetMapping("/{campaignId}/consent-items")
     public ResponseEntity<?> listItems(
             @PathVariable("campaignId") Long campaignId,
-            @RequestParam("userId") Long userId) {
+            @CurrentUser Long userId) {
         return consentItemService.listItems(campaignId, userId);
     }
 
     @PostMapping("/{campaignId}/consent-items")
     public ResponseEntity<?> createItem(
             @PathVariable("campaignId") Long campaignId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody ConsentItemRequestDTO request) {
         return consentItemService.createItem(campaignId, userId, request);
     }
@@ -34,7 +35,7 @@ public class ConsentItemController {
     public ResponseEntity<?> renameItem(
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("itemId") Long itemId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody ConsentItemRequestDTO request) {
         return consentItemService.renameItem(campaignId, userId, itemId, request);
     }
@@ -43,7 +44,7 @@ public class ConsentItemController {
     public ResponseEntity<?> deleteItem(
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("itemId") Long itemId,
-            @RequestParam("userId") Long userId) {
+            @CurrentUser Long userId) {
         return consentItemService.deleteItem(campaignId, userId, itemId);
     }
 }

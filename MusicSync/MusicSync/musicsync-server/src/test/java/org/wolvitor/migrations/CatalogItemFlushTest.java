@@ -54,7 +54,7 @@ class CatalogItemFlushTest extends PostgresMigrationTestBase {
     private Campaign campaign;
 
     private void givenCampaign(String code) {
-        dm = entityManager.persist(new User(null, "DM", "dm-" + code + "@flush.invalid", null, null, true, null));
+        dm = entityManager.persist(new User(null, "DM", "dm-" + code + "@flush.invalid", null, null, true, null, null));
         campaign = entityManager.persist(new Campaign("Flush " + code, "code-flush-" + code,
                 new ArrayList<>(List.of(dm)), dm, Collections.emptyList(),
                 new SettingsEntity(null, "Flush " + code, false)));

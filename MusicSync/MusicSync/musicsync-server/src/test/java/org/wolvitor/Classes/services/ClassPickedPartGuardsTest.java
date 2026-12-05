@@ -58,7 +58,7 @@ class ClassPickedPartGuardsTest {
 
     @BeforeEach
     void seed() {
-        dm = entityManager.persist(new User(null, "DM", "dm@class-guards.invalid", null, null, true, null));
+        dm = entityManager.persist(new User(null, "DM", "dm@class-guards.invalid", null, null, true, null, null));
         campaign = entityManager.persist(new Campaign("Class Guards Campaign", "code-cg-1",
                 new ArrayList<>(List.of(dm)), dm, Collections.emptyList(),
                 new SettingsEntity(null, "Class Guards Campaign", false)));

@@ -66,7 +66,7 @@ class SpellbookServiceTest {
     }
 
     private static User user(long id, String name) {
-        return new User(id, name, name + "@example.invalid", null, null, true, null);
+        return new User(id, name, name + "@example.invalid", null, null, true, null, null);
     }
 
     // Every one of these users is a campaign MEMBER, and CO_OWNER_ID is a

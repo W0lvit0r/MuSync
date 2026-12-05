@@ -115,7 +115,7 @@ class ProficiencyEffectRulesTest {
         feature.setPassives(new ArrayList<>(List.of(passive)));
         CharacterClass clazz = new CharacterClass(5L, 1L, "Fighter", new ArrayList<>(List.of(feature)));
         feature.setCharacterClass(clazz);
-        User owner = new User(99L, "DM", "dm@example.invalid", null, null, true, null);
+        User owner = new User(99L, "DM", "dm@example.invalid", null, null, true, null, null);
         Campaign campaign = new Campaign(1L, "Test Campaign", "code", Collections.singletonList(owner), owner,
                 Collections.emptyList(), null);
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaign));

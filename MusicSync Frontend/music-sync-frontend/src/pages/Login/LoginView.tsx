@@ -29,7 +29,14 @@ export default function LoginView({ onLoginSuccess }: LoginViewProps) {
       navigate("/campaigns");
     } catch (error) {
       console.error("Login failed:", error);
-      setError("Invalid credentials or network error.");
+      const status = (error as { response?: { status?: number } })?.response?.status;
+      if (status === 403) {
+        setError("Your account hasn't been approved yet.");
+      } else if (status === 429) {
+        setError("Too many failed attempts. Please try again later.");
+      } else {
+        setError("Invalid credentials or network error.");
+      }
     }
   };
 

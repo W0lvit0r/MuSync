@@ -1,5 +1,6 @@
 package org.wolvitor.Spells.controller;
 
+import org.wolvitor.common.auth.AuthContext;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -95,7 +96,7 @@ class SpellControllerTest {
                 .when(spellManagementService)
                 .searchSpells(eq(1L), eq(99L), isNull(), isNull(), isNull(), eq(0), eq(20));
 
-        mockMvc.perform(get("/api/1/spells").param("userId", "99"))
+        mockMvc.perform(get("/api/1/spells").requestAttr(AuthContext.CURRENT_USER_ID, 99L))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].name").value("Fireball"))
                 .andExpect(jsonPath("$.page").value(0))
@@ -112,7 +113,7 @@ class SpellControllerTest {
                 .searchSpells(eq(1L), eq(99L), eq("fire"), eq(3), eq(SpellSchool.EVOCATION), eq(2), eq(10));
 
         mockMvc.perform(get("/api/1/spells")
-                        .param("userId", "99")
+                        .requestAttr(AuthContext.CURRENT_USER_ID, 99L)
                         .param("name", "fire")
                         .param("level", "3")
                         .param("school", "EVOCATION")
@@ -130,7 +131,7 @@ class SpellControllerTest {
                 .when(spellManagementService)
                 .searchSpells(eq(1L), eq(99L), isNull(), isNull(), isNull(), eq(-1), eq(20));
 
-        mockMvc.perform(get("/api/1/spells").param("userId", "99").param("page", "-1"))
+        mockMvc.perform(get("/api/1/spells").requestAttr(AuthContext.CURRENT_USER_ID, 99L).param("page", "-1"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("page must be 0 or greater"));
     }
@@ -141,7 +142,7 @@ class SpellControllerTest {
         doReturn(ResponseEntity.ok(List.of(new SpellSummaryDTO(5L, null, "Fireball", 3))))
                 .when(spellManagementService).getSpellSummaries(eq(1L), eq(99L));
 
-        mockMvc.perform(get("/api/1/spells/summary").param("userId", "99"))
+        mockMvc.perform(get("/api/1/spells/summary").requestAttr(AuthContext.CURRENT_USER_ID, 99L))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value(5))
                 .andExpect(jsonPath("$[0].campaignId").isEmpty())
@@ -156,7 +157,7 @@ class SpellControllerTest {
                 .when(spellManagementService).createSpell(eq(1L), eq(99L), any());
 
         mockMvc.perform(post("/api/1/spells")
-                        .param("userId", "99")
+                        .requestAttr(AuthContext.CURRENT_USER_ID, 99L)
                         .contentType("application/json")
                         .content("{\"name\":\"Fireball\",\"level\":3,\"school\":\"EVOCATION\"}"))
                 .andExpect(status().isCreated())
@@ -184,7 +185,7 @@ class SpellControllerTest {
                 .when(spellManagementService).createSpell(eq(1L), eq(5L), any());
 
         mockMvc.perform(post("/api/1/spells")
-                        .param("userId", "5")
+                        .requestAttr(AuthContext.CURRENT_USER_ID, 5L)
                         .contentType("application/json")
                         .content("{\"name\":\"Fireball\"}"))
                 .andExpect(status().isForbidden());
@@ -195,7 +196,7 @@ class SpellControllerTest {
         when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
         doReturn(ResponseEntity.ok().build()).when(spellManagementService).deleteSpell(eq(1L), eq(99L), eq(5L));
 
-        mockMvc.perform(delete("/api/1/spells/5").param("userId", "99"))
+        mockMvc.perform(delete("/api/1/spells/5").requestAttr(AuthContext.CURRENT_USER_ID, 99L))
                 .andExpect(status().isOk());
     }
 }

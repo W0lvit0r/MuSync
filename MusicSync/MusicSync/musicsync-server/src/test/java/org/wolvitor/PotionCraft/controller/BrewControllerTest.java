@@ -1,5 +1,6 @@
 package org.wolvitor.PotionCraft.controller;
 
+import org.wolvitor.common.auth.AuthContext;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -46,7 +47,7 @@ class BrewControllerTest {
         doReturn(ResponseEntity.ok(new BrewStartResponseDTO(999L, 0, 0, 4, 15)))
                 .when(brewService).start(eq(5L), eq(10L), eq(1L));
 
-        mockMvc.perform(post("/api/potioncraft/5/recipes/10/brew/start").param("userId", "1"))
+        mockMvc.perform(post("/api/potioncraft/5/recipes/10/brew/start").requestAttr(AuthContext.CURRENT_USER_ID, 1L))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.sessionId").value(999))
                 .andExpect(jsonPath("$.hours").value(4))
@@ -54,11 +55,11 @@ class BrewControllerTest {
     }
 
     @Test
-    void startReturns400WhenUserIdMissing() throws Exception {
+    void startReturns401WhenNoAuthenticatedUser() throws Exception {
         when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
 
         mockMvc.perform(post("/api/potioncraft/5/recipes/10/brew/start"))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -70,7 +71,7 @@ class BrewControllerTest {
         BrewRollRequestDTO request = new BrewRollRequestDTO(DieType.D6, 0);
 
         mockMvc.perform(post("/api/potioncraft/5/brew/999/roll")
-                        .param("userId", "1")
+                        .requestAttr(AuthContext.CURRENT_USER_ID, 1L)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
@@ -83,7 +84,7 @@ class BrewControllerTest {
         when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
         when(brewService.abort(eq(5L), eq(999L), eq(1L))).thenReturn(ResponseEntity.ok().build());
 
-        mockMvc.perform(post("/api/potioncraft/5/brew/999/abort").param("userId", "1"))
+        mockMvc.perform(post("/api/potioncraft/5/brew/999/abort").requestAttr(AuthContext.CURRENT_USER_ID, 1L))
                 .andExpect(status().isOk());
     }
 
@@ -92,7 +93,7 @@ class BrewControllerTest {
         when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
         when(brewService.abort(eq(5L), eq(999L), eq(1L))).thenReturn(ResponseEntity.notFound().build());
 
-        mockMvc.perform(post("/api/potioncraft/5/brew/999/abort").param("userId", "1"))
+        mockMvc.perform(post("/api/potioncraft/5/brew/999/abort").requestAttr(AuthContext.CURRENT_USER_ID, 1L))
                 .andExpect(status().isNotFound());
     }
 }

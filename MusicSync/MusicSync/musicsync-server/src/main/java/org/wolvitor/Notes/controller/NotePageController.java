@@ -1,5 +1,6 @@
 package org.wolvitor.Notes.controller;
 
+import org.wolvitor.common.auth.CurrentUser;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -20,7 +21,7 @@ public class NotePageController {
     @GetMapping("/{campaignId}/notes")
     public ResponseEntity<?> getTree(
             @PathVariable("campaignId") Long campaignId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestParam("scope") String scope) {
         return notePageService.getTree(campaignId, userId, scope);
     }
@@ -28,7 +29,7 @@ public class NotePageController {
     @PostMapping("/{campaignId}/notes")
     public ResponseEntity<?> createPage(
             @PathVariable("campaignId") Long campaignId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody CreateNotePageRequestDTO request) {
         return notePageService.createPage(campaignId, userId, request);
     }
@@ -37,7 +38,7 @@ public class NotePageController {
     public ResponseEntity<?> updatePage(
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("pageId") Long pageId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody UpdateNotePageRequestDTO request) {
         return notePageService.updatePage(campaignId, userId, pageId, request);
     }
@@ -46,7 +47,7 @@ public class NotePageController {
     public ResponseEntity<?> movePage(
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("pageId") Long pageId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody MoveNotePageRequestDTO request) {
         return notePageService.movePage(campaignId, userId, pageId, request);
     }
@@ -55,7 +56,7 @@ public class NotePageController {
     public ResponseEntity<?> setVisibility(
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("pageId") Long pageId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody SetNoteVisibilityRequestDTO request) {
         return notePageService.setVisibility(campaignId, userId, pageId, request);
     }
@@ -64,7 +65,7 @@ public class NotePageController {
     public ResponseEntity<?> deletePage(
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("pageId") Long pageId,
-            @RequestParam("userId") Long userId) {
+            @CurrentUser Long userId) {
         return notePageService.deletePage(campaignId, userId, pageId);
     }
 
@@ -72,7 +73,7 @@ public class NotePageController {
     public ResponseEntity<?> uploadImage(
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("pageId") Long pageId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestParam("file") MultipartFile file) {
         return notePageService.uploadImage(campaignId, userId, pageId, file);
     }

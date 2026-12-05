@@ -1,5 +1,6 @@
 package org.wolvitor.Classes.controller;
 
+import org.wolvitor.common.auth.CurrentUser;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -9,7 +10,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.wolvitor.Classes.services.SpeciesService;
 import org.wolvitor.dtos.Classes.ActionRequestDTO;
@@ -28,20 +28,20 @@ public class SpeciesController {
 
     @GetMapping("/{campaignId}/species")
     public ResponseEntity<?> listTree(@PathVariable("campaignId") Long campaignId,
-                                      @RequestParam("userId") Long userId) {
+                                      @CurrentUser Long userId) {
         return speciesService.listTree(campaignId, userId);
     }
 
     @GetMapping("/{campaignId}/species/{speciesId}")
     public ResponseEntity<?> getSpecies(@PathVariable("campaignId") Long campaignId,
                                         @PathVariable("speciesId") Long speciesId,
-                                        @RequestParam("userId") Long userId) {
+                                        @CurrentUser Long userId) {
         return speciesService.getSpecies(campaignId, userId, speciesId);
     }
 
     @PostMapping("/{campaignId}/species")
     public ResponseEntity<?> createSpecies(@PathVariable("campaignId") Long campaignId,
-                                           @RequestParam("userId") Long userId,
+                                           @CurrentUser Long userId,
                                            @RequestBody SpeciesRequestDTO request) {
         return speciesService.createSpecies(campaignId, userId, request);
     }
@@ -50,7 +50,7 @@ public class SpeciesController {
     @PutMapping("/{campaignId}/species/{speciesId}")
     public ResponseEntity<?> updateSpecies(@PathVariable("campaignId") Long campaignId,
                                            @PathVariable("speciesId") Long speciesId,
-                                           @RequestParam("userId") Long userId,
+                                           @CurrentUser Long userId,
                                            @RequestBody SpeciesRequestDTO request) {
         return speciesService.updateSpecies(campaignId, userId, speciesId, request);
     }
@@ -58,7 +58,7 @@ public class SpeciesController {
     @DeleteMapping("/{campaignId}/species/{speciesId}")
     public ResponseEntity<?> deleteSpecies(@PathVariable("campaignId") Long campaignId,
                                            @PathVariable("speciesId") Long speciesId,
-                                           @RequestParam("userId") Long userId) {
+                                           @CurrentUser Long userId) {
         return speciesService.deleteSpecies(campaignId, userId, speciesId);
     }
 
@@ -68,7 +68,7 @@ public class SpeciesController {
     public ResponseEntity<?> addFeature(
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("speciesId") Long speciesId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody FeatureRequestDTO request) {
         return speciesService.addFeature(campaignId, userId, speciesId, request);
     }
@@ -78,7 +78,7 @@ public class SpeciesController {
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("speciesId") Long speciesId,
             @PathVariable("featureId") Long featureId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody FeatureRequestDTO request) {
         return speciesService.editFeature(campaignId, userId, speciesId, featureId, request);
     }
@@ -88,7 +88,7 @@ public class SpeciesController {
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("speciesId") Long speciesId,
             @PathVariable("featureId") Long featureId,
-            @RequestParam("userId") Long userId) {
+            @CurrentUser Long userId) {
         return speciesService.removeFeature(campaignId, userId, speciesId, featureId);
     }
 
@@ -97,7 +97,7 @@ public class SpeciesController {
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("speciesId") Long speciesId,
             @PathVariable("choiceId") Long choiceId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody OptionRequestDTO request) {
         return speciesService.addOption(campaignId, userId, speciesId, choiceId, request);
     }
@@ -107,7 +107,7 @@ public class SpeciesController {
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("speciesId") Long speciesId,
             @PathVariable("featureId") Long featureId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody ActionRequestDTO request) {
         return speciesService.addAction(campaignId, userId, speciesId, featureId, request);
     }
@@ -118,7 +118,7 @@ public class SpeciesController {
             @PathVariable("speciesId") Long speciesId,
             @PathVariable("featureId") Long featureId,
             @PathVariable("actionId") Long actionId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody ActionRequestDTO request) {
         return speciesService.editAction(campaignId, userId, speciesId, featureId, actionId, request);
     }
@@ -129,7 +129,7 @@ public class SpeciesController {
             @PathVariable("speciesId") Long speciesId,
             @PathVariable("featureId") Long featureId,
             @PathVariable("actionId") Long actionId,
-            @RequestParam("userId") Long userId) {
+            @CurrentUser Long userId) {
         return speciesService.removeAction(campaignId, userId, speciesId, featureId, actionId);
     }
 
@@ -138,7 +138,7 @@ public class SpeciesController {
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("speciesId") Long speciesId,
             @PathVariable("featureId") Long featureId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody PassiveRequestDTO request) {
         return speciesService.addPassive(campaignId, userId, speciesId, featureId, request);
     }
@@ -149,7 +149,7 @@ public class SpeciesController {
             @PathVariable("speciesId") Long speciesId,
             @PathVariable("featureId") Long featureId,
             @PathVariable("passiveId") Long passiveId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody PassiveRequestDTO request) {
         return speciesService.editPassive(campaignId, userId, speciesId, featureId, passiveId, request);
     }
@@ -160,7 +160,7 @@ public class SpeciesController {
             @PathVariable("speciesId") Long speciesId,
             @PathVariable("featureId") Long featureId,
             @PathVariable("passiveId") Long passiveId,
-            @RequestParam("userId") Long userId) {
+            @CurrentUser Long userId) {
         return speciesService.removePassive(campaignId, userId, speciesId, featureId, passiveId);
     }
 
@@ -170,7 +170,7 @@ public class SpeciesController {
             @PathVariable("speciesId") Long speciesId,
             @PathVariable("featureId") Long featureId,
             @PathVariable("passiveId") Long passiveId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody EffectRequestDTO request) {
         return speciesService.addEffect(campaignId, userId, speciesId, featureId, passiveId, request);
     }
@@ -183,7 +183,7 @@ public class SpeciesController {
             @PathVariable("passiveId") Long passiveId,
             @PathVariable("effectType") String effectType,
             @PathVariable("effectId") Long effectId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody EffectRequestDTO request) {
         return speciesService.editEffect(campaignId, userId, speciesId, featureId, passiveId, effectType, effectId, request);
     }
@@ -196,7 +196,7 @@ public class SpeciesController {
             @PathVariable("passiveId") Long passiveId,
             @PathVariable("effectType") String effectType,
             @PathVariable("effectId") Long effectId,
-            @RequestParam("userId") Long userId) {
+            @CurrentUser Long userId) {
         return speciesService.removeEffect(campaignId, userId, speciesId, featureId, passiveId, effectType, effectId);
     }
 }

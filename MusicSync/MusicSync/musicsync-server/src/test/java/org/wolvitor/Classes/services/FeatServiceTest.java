@@ -62,12 +62,12 @@ class FeatServiceTest {
     @BeforeEach
     void seedCampaigns() {
         dm = entityManager.persist(new User(null, "DM", "dm@feat-service.invalid",
-                null, null, true, null));
+                null, null, true, null, null));
         campaign = entityManager.persist(new Campaign("Feat Service Campaign", "code-fs-1",
                 new ArrayList<>(List.of(dm)), dm, Collections.emptyList(),
                 new SettingsEntity(null, "Feat Service Campaign", false)));
         User otherDm = entityManager.persist(new User(null, "Other DM", "other-dm@feat-service.invalid",
-                null, null, true, null));
+                null, null, true, null, null));
         otherCampaign = entityManager.persist(new Campaign("Other Feat Campaign", "code-fs-2",
                 new ArrayList<>(List.of(otherDm)), otherDm, Collections.emptyList(),
                 new SettingsEntity(null, "Other Feat Campaign", false)));

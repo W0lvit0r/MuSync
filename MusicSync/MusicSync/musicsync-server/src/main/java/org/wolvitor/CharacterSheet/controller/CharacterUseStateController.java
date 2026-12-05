@@ -1,5 +1,6 @@
 package org.wolvitor.CharacterSheet.controller;
 
+import org.wolvitor.common.auth.CurrentUser;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -7,7 +8,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.wolvitor.CharacterSheet.services.CharacterUseStateService;
 import org.wolvitor.dtos.CharacterSheet.RestRequestDTO;
@@ -26,7 +26,7 @@ public class CharacterUseStateController {
     public ResponseEntity<?> setUseState(
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("characterId") Long characterId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody UseStateRequestDTO request) {
         return characterUseStateService.setUseState(campaignId, userId, characterId, request);
     }
@@ -35,7 +35,7 @@ public class CharacterUseStateController {
     public ResponseEntity<?> rest(
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("characterId") Long characterId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody RestRequestDTO request) {
         return characterUseStateService.rest(campaignId, userId, characterId, request);
     }

@@ -1,5 +1,6 @@
 package org.wolvitor.SongRequest.controller;
 
+import org.wolvitor.common.auth.AuthContext;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -53,7 +54,7 @@ class SongRequestControllerTest {
                 .when(songRequestService).create(eq(1L), eq(5L), any(CreateSongRequestDTO.class));
 
         mockMvc.perform(post("/api/1/song-requests")
-                        .param("userId", "5")
+                        .requestAttr(AuthContext.CURRENT_USER_ID, 5L)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(new CreateSongRequestDTO(7L))))
                 .andExpect(status().isCreated())
@@ -66,7 +67,7 @@ class SongRequestControllerTest {
         doReturn(ResponseEntity.ok(List.of(songRequestDto())))
                 .when(songRequestService).listPending(eq(1L), eq(99L));
 
-        mockMvc.perform(get("/api/1/song-requests").param("userId", "99"))
+        mockMvc.perform(get("/api/1/song-requests").requestAttr(AuthContext.CURRENT_USER_ID, 99L))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].title").value("Song A"));
     }
@@ -77,7 +78,7 @@ class SongRequestControllerTest {
         doReturn(ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("message", "nope")))
                 .when(songRequestService).listPending(eq(1L), eq(5L));
 
-        mockMvc.perform(get("/api/1/song-requests").param("userId", "5"))
+        mockMvc.perform(get("/api/1/song-requests").requestAttr(AuthContext.CURRENT_USER_ID, 5L))
                 .andExpect(status().isForbidden());
     }
 
@@ -86,7 +87,7 @@ class SongRequestControllerTest {
         when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
         doReturn(ResponseEntity.ok().build()).when(songRequestService).decline(eq(1L), eq(50L), eq(99L));
 
-        mockMvc.perform(delete("/api/1/song-requests/50").param("userId", "99"))
+        mockMvc.perform(delete("/api/1/song-requests/50").requestAttr(AuthContext.CURRENT_USER_ID, 99L))
                 .andExpect(status().isOk());
     }
 
@@ -95,7 +96,7 @@ class SongRequestControllerTest {
         when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
         doReturn(ResponseEntity.ok().build()).when(songRequestService).play(eq(1L), eq(50L), eq(99L));
 
-        mockMvc.perform(post("/api/1/song-requests/50/play").param("userId", "99"))
+        mockMvc.perform(post("/api/1/song-requests/50/play").requestAttr(AuthContext.CURRENT_USER_ID, 99L))
                 .andExpect(status().isOk());
     }
 }
