@@ -5,6 +5,8 @@ import com.auth0.jwt.JWTVerifier;
 import com.auth0.jwt.algorithms.Algorithm;
 import com.auth0.jwt.exceptions.JWTVerificationException;
 import com.auth0.jwt.interfaces.DecodedJWT;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -22,6 +24,8 @@ import java.util.*;
 
 @Component
 public class AuthUtils {
+
+    private static final Logger log = LoggerFactory.getLogger(AuthUtils.class);
 
     // HMAC-SHA256 wants a key at least as long as its 256-bit output.
     private static final int MIN_SECRET_LENGTH = 32;
@@ -100,6 +104,7 @@ public class AuthUtils {
 
         if (users.isEmpty()) {
             checkPassword(dto.getLoginCode(), DUMMY_HASH);
+            log.info("Login failed: no user named '{}'", printable(dto.getUserName()));
             throw invalidCredentials();
         }
 
@@ -112,7 +117,14 @@ public class AuthUtils {
             }
         }
 
+        log.info("Login failed: wrong password for user name '{}'", printable(dto.getUserName()));
         throw invalidCredentials();
+    }
+
+    // The user name comes straight from the request: strip control characters
+    // so it can't forge extra log lines.
+    private static String printable(String value) {
+        return value.replaceAll("\\p{Cntrl}", "?");
     }
 
     private static ResponseStatusException invalidCredentials() {

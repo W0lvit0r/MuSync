@@ -23,6 +23,23 @@ api.interceptors.request.use(async (config) => {
   return config;
 });
 
+// A 401 on any call except the login itself means the stored token no longer
+// works (expired, or the server restarted with a new secret). Drop it and go
+// back to the login screen instead of leaving every view broken.
+api.interceptors.response.use(undefined, async (error) => {
+  const status = error?.response?.status;
+  const url: string = error?.config?.url ?? "";
+  if (status === 401 && !url.includes("/login/attemptLogin")) {
+    const hadAuth = !!(await loadAuthData())?.jwt;
+    await clearAuthData();
+    if (hadAuth && typeof window !== "undefined") {
+      window.location.hash = "#/login";
+      window.location.reload();
+    }
+  }
+  return Promise.reject(error);
+});
+
 export async function login(
   credentials: SignInDTO,
 ): Promise<SuccessfulLoginDTO> {
