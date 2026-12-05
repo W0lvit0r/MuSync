@@ -15,7 +15,12 @@ import java.util.concurrent.atomic.AtomicInteger;
 // Testcontainers' Ryuk sidecar removes it when the JVM exits.
 public final class PostgresTestContainer {
 
-    private static final PostgreSQLContainer<?> CONTAINER = new PostgreSQLContainer<>("postgres:16-alpine");
+    // Spring caches one test context per distinct configuration, each with its
+    // own connection pool, and they all stay open for the whole run. Postgres'
+    // default of 100 connections runs out on a full `mvn test` ("too many
+    // clients already"), so the test container allows more.
+    private static final PostgreSQLContainer<?> CONTAINER = new PostgreSQLContainer<>("postgres:16-alpine")
+            .withCommand("postgres", "-c", "max_connections=500");
     private static final AtomicInteger DATABASE_COUNTER = new AtomicInteger();
 
     private PostgresTestContainer() {
