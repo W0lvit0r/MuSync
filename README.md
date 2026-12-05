@@ -12,7 +12,7 @@ MuSync started with a single problem from my own table: as the DM, I wanted to s
 
 ## Status
 
-MuSync is running as a **closed beta** with my own pen-and-paper groups. New accounts can only be created with an invite code, so there is no public sign-up. To try it yourself, run it locally (see [Running locally](#running-locally)).
+MuSync is running as a **closed beta** with my own pen-and-paper groups. New accounts can only be created with an invite code, so there is no public sign-up. The screenshots below show the current state.
 
 The music sync is the main focus and is in regular use. The other campaign tools are work in progress.
 
@@ -96,24 +96,17 @@ MusicSync Frontend/
 docs/screenshots/               the screenshots in this README
 ```
 
-## Running locally
+## Development notes
 
-**Prerequisites:** JDK 17, Maven, Node 20+, PostgreSQL, Rust toolchain (for the Tauri build).
+MuSync isn't packaged for self-hosting yet: running it needs your own PostgreSQL database, mail server and audio files. For reference, this is how the pieces are built and started:
 
 ```bash
-# Backend
-cd MusicSync/MusicSync
-# Provide DB, mail and JWT settings in config/application.properties (gitignored),
-# JWT_SECRET must be set (at least 32 characters)
-mvn spring-boot:run -pl musicsync-server
+# Backend: Java 17, Maven; needs config/application.properties (gitignored)
+# and JWT_SECRET (at least 32 characters) in the environment
+cd MusicSync/MusicSync && mvn spring-boot:run -pl musicsync-server
 
-# Frontend (browser dev server)
-cd "MusicSync Frontend/music-sync-frontend"
-npm install
-npm run dev
-
-# Frontend as desktop app
-npm run tauri dev
+# Frontend: Node 20+, Rust toolchain for Tauri
+cd "MusicSync Frontend/music-sync-frontend" && npm install && npm run tauri dev
 ```
 
 ## Architecture notes

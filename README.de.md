@@ -12,7 +12,7 @@ MuSync entstand aus einem Problem an meinem eigenen Spieltisch: Als Spielleiter 
 
 ## Status
 
-MuSync läuft als **geschlossene Beta** mit meinen eigenen Pen-&-Paper-Gruppen. Neue Accounts lassen sich nur mit einem Einladungscode anlegen, eine öffentliche Registrierung gibt es nicht. Wer es ausprobieren möchte, kann es lokal starten (siehe [Lokal starten](#lokal-starten)).
+MuSync läuft als **geschlossene Beta** mit meinen eigenen Pen-&-Paper-Gruppen. Neue Accounts lassen sich nur mit einem Einladungscode anlegen, eine öffentliche Registrierung gibt es nicht. Die Screenshots unten zeigen den aktuellen Stand.
 
 Der Musik-Sync ist der Schwerpunkt und regelmäßig im Einsatz. Die übrigen Kampagnen-Werkzeuge sind noch in Arbeit.
 
@@ -96,24 +96,17 @@ MusicSync Frontend/
 docs/screenshots/               die Screenshots dieser README
 ```
 
-## Lokal starten
+## Hinweise für Entwickler
 
-**Voraussetzungen:** JDK 17, Maven, Node 20+, PostgreSQL, Rust-Toolchain (für den Tauri-Build).
+MuSync ist noch nicht zum Selbst-Hosten aufbereitet: Zum Betrieb braucht es eine eigene PostgreSQL-Datenbank, einen Mailserver und eigene Audiodateien. Zur Orientierung, so werden die Teile gebaut und gestartet:
 
 ```bash
-# Backend
-cd MusicSync/MusicSync
-# DB-, Mail- und JWT-Einstellungen in config/application.properties (gitignored) hinterlegen,
-# JWT_SECRET muss gesetzt sein (mindestens 32 Zeichen)
-mvn spring-boot:run -pl musicsync-server
+# Backend: Java 17, Maven; braucht config/application.properties (gitignored)
+# und JWT_SECRET (mindestens 32 Zeichen) als Umgebungsvariable
+cd MusicSync/MusicSync && mvn spring-boot:run -pl musicsync-server
 
-# Frontend (Dev-Server im Browser)
-cd "MusicSync Frontend/music-sync-frontend"
-npm install
-npm run dev
-
-# Frontend als Desktop-App
-npm run tauri dev
+# Frontend: Node 20+, Rust-Toolchain für Tauri
+cd "MusicSync Frontend/music-sync-frontend" && npm install && npm run tauri dev
 ```
 
 ## Architektur
