@@ -132,9 +132,9 @@ class CharacterEditorServiceTest {
 
     @BeforeEach
     void seed() {
-        dm = entityManager.persist(new User(null, "DM", "dm@editor-service.invalid", null, null, true, null));
-        player = entityManager.persist(new User(null, "Player", "player@editor-service.invalid", null, null, true, null));
-        outsider = entityManager.persist(new User(null, "Out", "out@editor-service.invalid", null, null, true, null));
+        dm = entityManager.persist(new User(null, "DM", "dm@editor-service.invalid", null, null, true, null, null));
+        player = entityManager.persist(new User(null, "Player", "player@editor-service.invalid", null, null, true, null, null));
+        outsider = entityManager.persist(new User(null, "Out", "out@editor-service.invalid", null, null, true, null, null));
         campaign = entityManager.persist(new Campaign("Editor", "code-editor",
                 new ArrayList<>(List.of(dm, player)), dm, Collections.emptyList(),
                 new SettingsEntity(null, "Editor", false)));

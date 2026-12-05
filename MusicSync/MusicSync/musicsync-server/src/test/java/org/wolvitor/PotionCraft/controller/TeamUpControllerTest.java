@@ -1,5 +1,6 @@
 package org.wolvitor.PotionCraft.controller;
 
+import org.wolvitor.common.auth.AuthContext;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -50,7 +51,7 @@ class TeamUpControllerTest {
                 .when(teamUpService).initiate(eq(1L), eq(99L), any(InitiateTeamUpRequestDTO.class));
 
         mockMvc.perform(post("/api/potioncraft/1/teamup")
-                        .param("userId", "99")
+                        .requestAttr(AuthContext.CURRENT_USER_ID, 99L)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(new InitiateTeamUpRequestDTO(10L, List.of(5L, 6L)))))
                 .andExpect(status().isCreated())
@@ -64,7 +65,7 @@ class TeamUpControllerTest {
                 .when(teamUpService).initiate(eq(1L), eq(5L), any(InitiateTeamUpRequestDTO.class));
 
         mockMvc.perform(post("/api/potioncraft/1/teamup")
-                        .param("userId", "5")
+                        .requestAttr(AuthContext.CURRENT_USER_ID, 5L)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(new InitiateTeamUpRequestDTO(10L, List.of(5L, 6L)))))
                 .andExpect(status().isForbidden());
@@ -77,7 +78,7 @@ class TeamUpControllerTest {
                 .when(teamUpService).roll(eq(1L), eq(500L), eq(99L), any(TeamUpRollRequestDTO.class));
 
         mockMvc.perform(post("/api/potioncraft/1/teamup/500/roll")
-                        .param("userId", "99")
+                        .requestAttr(AuthContext.CURRENT_USER_ID, 99L)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(new TeamUpRollRequestDTO(List.of()))))
                 .andExpect(status().isOk());
@@ -88,7 +89,7 @@ class TeamUpControllerTest {
         when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
         doReturn(ResponseEntity.ok().build()).when(teamUpService).abort(eq(1L), eq(500L), eq(99L));
 
-        mockMvc.perform(post("/api/potioncraft/1/teamup/500/abort").param("userId", "99"))
+        mockMvc.perform(post("/api/potioncraft/1/teamup/500/abort").requestAttr(AuthContext.CURRENT_USER_ID, 99L))
                 .andExpect(status().isOk());
     }
 }

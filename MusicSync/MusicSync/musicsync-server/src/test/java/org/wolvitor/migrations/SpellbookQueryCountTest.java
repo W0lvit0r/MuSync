@@ -410,9 +410,9 @@ class SpellbookQueryCountTest extends PostgresMigrationTestBase {
     // would never exercise it.
     private Fixture seed(String name, int classCount, int spellsPerList, CharacterClass sharedClass) {
         User owner = entityManager.persist(new User(null, "Owner " + name, "owner-" + name + "@spellbook.invalid",
-                null, null, true, null));
+                null, null, true, null, null));
         User dm = entityManager.persist(new User(null, "DM " + name, "dm-" + name + "@spellbook.invalid",
-                null, null, true, null));
+                null, null, true, null, null));
         Campaign campaign = entityManager.persist(new Campaign("Spellbook " + name, "code-sb-" + name,
                 new ArrayList<>(List.of(dm, owner)), dm, Collections.emptyList(),
                 new SettingsEntity(null, "Spellbook " + name, false)));

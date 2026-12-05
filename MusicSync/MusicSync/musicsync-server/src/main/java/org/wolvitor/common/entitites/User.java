@@ -8,6 +8,7 @@ import lombok.Setter;
 import org.springframework.lang.Nullable;
 
 import java.io.Serializable;
+import java.time.Instant;
 import java.util.List;
 
 @Entity
@@ -27,6 +28,7 @@ public class User implements Serializable {
     //TODO: Make it settable over frontend
     private String email;
 
+    // BCrypt hash of the current password reset code (never the code itself).
     private String resetCode;
 
     private String loginCode;
@@ -36,5 +38,9 @@ public class User implements Serializable {
     @Nullable
     @ManyToMany
     private List<Campaign> campaigns;
+
+    // When the current reset code stops working. Null when no reset is pending.
+    @Nullable
+    private Instant resetCodeExpiresAt;
 }
 

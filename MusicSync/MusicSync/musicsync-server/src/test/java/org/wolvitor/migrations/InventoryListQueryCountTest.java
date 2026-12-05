@@ -613,7 +613,7 @@ class InventoryListQueryCountTest extends PostgresMigrationTestBase {
 
     private Fixture seed(String name, int entries) {
         User owner = entityManager.persist(new User(null, "Owner " + name, "owner-" + name + "@query-count.invalid",
-                null, null, true, null));
+                null, null, true, null, null));
         Campaign campaign = entityManager.persist(new Campaign("Query Count " + name, "code-qc-" + name,
                 new ArrayList<>(List.of(owner)), owner, Collections.emptyList(),
                 new SettingsEntity(null, "Query Count " + name, false)));

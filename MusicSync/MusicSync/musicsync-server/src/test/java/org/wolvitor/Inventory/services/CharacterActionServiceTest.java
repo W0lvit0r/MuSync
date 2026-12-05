@@ -107,7 +107,7 @@ class CharacterActionServiceTest {
     }
 
     private Character givenCampaignAndCharacter() {
-        User dm = new User(DM_ID, "DM", "dm@example.invalid", null, null, true, null);
+        User dm = new User(DM_ID, "DM", "dm@example.invalid", null, null, true, null, null);
         when(campaignRepository.findById(CAMPAIGN_ID)).thenReturn(Optional.of(
                 new Campaign(CAMPAIGN_ID, "Test Campaign", "code", List.of(dm), dm, List.of(), null)));
         Character character = new Character();

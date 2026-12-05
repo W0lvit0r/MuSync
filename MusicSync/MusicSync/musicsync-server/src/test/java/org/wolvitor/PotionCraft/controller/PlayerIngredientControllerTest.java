@@ -1,5 +1,6 @@
 package org.wolvitor.PotionCraft.controller;
 
+import org.wolvitor.common.auth.AuthContext;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -42,7 +43,7 @@ class PlayerIngredientControllerTest {
 
         when(playerIngredientService.getIngredientHoldings(eq(5L), eq(1L))).thenReturn(List.of(holding));
 
-        mockMvc.perform(get("/api/potioncraft/5/ingredients").param("userId", "1"))
+        mockMvc.perform(get("/api/potioncraft/5/ingredients").requestAttr(AuthContext.CURRENT_USER_ID, 1L))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].catalogItem.name").value("Sunpetal Herb"))
                 .andExpect(jsonPath("$[0].catalogItem.itemType").value("INGREDIENTS"))
@@ -54,17 +55,17 @@ class PlayerIngredientControllerTest {
         when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
         when(playerIngredientService.getIngredientHoldings(eq(5L), eq(1L))).thenReturn(List.of());
 
-        mockMvc.perform(get("/api/potioncraft/5/ingredients").param("userId", "1"))
+        mockMvc.perform(get("/api/potioncraft/5/ingredients").requestAttr(AuthContext.CURRENT_USER_ID, 1L))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").isArray())
                 .andExpect(jsonPath("$").isEmpty());
     }
 
     @Test
-    void getIngredientHoldingsReturns400WhenUserIdMissing() throws Exception {
+    void getIngredientHoldingsReturns401WhenNoAuthenticatedUser() throws Exception {
         when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
 
         mockMvc.perform(get("/api/potioncraft/5/ingredients"))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isUnauthorized());
     }
 }

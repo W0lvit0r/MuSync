@@ -12,7 +12,7 @@ class CampaignAuthUtilsTest {
 
     @Test
     void ownerIsDungeonMaster() {
-        User owner = new User(99L, "DM", "dm@example.invalid", null, null, true, null);
+        User owner = new User(99L, "DM", "dm@example.invalid", null, null, true, null, null);
         Campaign campaign = new Campaign(1L, "Test Campaign", "code", Collections.singletonList(owner), owner, Collections.emptyList(), null);
 
         assertThat(CampaignAuthUtils.isDungeonMaster(campaign, 99L)).isTrue();
@@ -20,7 +20,7 @@ class CampaignAuthUtilsTest {
 
     @Test
     void nonOwnerIsNotDungeonMaster() {
-        User owner = new User(99L, "DM", "dm@example.invalid", null, null, true, null);
+        User owner = new User(99L, "DM", "dm@example.invalid", null, null, true, null, null);
         Campaign campaign = new Campaign(1L, "Test Campaign", "code", Collections.singletonList(owner), owner, Collections.emptyList(), null);
 
         assertThat(CampaignAuthUtils.isDungeonMaster(campaign, 5L)).isFalse();
@@ -28,8 +28,8 @@ class CampaignAuthUtilsTest {
 
     @Test
     void coOwnerIsNotDungeonMaster() {
-        User owner = new User(99L, "DM", "dm@example.invalid", null, null, true, null);
-        User coOwner = new User(5L, "Co-DM", "codm@example.invalid", null, null, true, null);
+        User owner = new User(99L, "DM", "dm@example.invalid", null, null, true, null, null);
+        User coOwner = new User(5L, "Co-DM", "codm@example.invalid", null, null, true, null, null);
         Campaign campaign = new Campaign(1L, "Test Campaign", "code", Collections.singletonList(owner), owner, Collections.singletonList(coOwner), null);
 
         assertThat(CampaignAuthUtils.isDungeonMaster(campaign, 5L)).isFalse();

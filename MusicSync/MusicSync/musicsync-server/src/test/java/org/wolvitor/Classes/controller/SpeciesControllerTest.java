@@ -1,5 +1,6 @@
 package org.wolvitor.Classes.controller;
 
+import org.wolvitor.common.auth.AuthContext;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -41,7 +42,7 @@ class SpeciesControllerTest {
                 List.of(), List.of());
         doReturn(ResponseEntity.ok(List.of(dto))).when(speciesService).listTree(eq(1L), eq(99L));
 
-        mockMvc.perform(get("/api/1/species").param("userId", "99"))
+        mockMvc.perform(get("/api/1/species").requestAttr(AuthContext.CURRENT_USER_ID, 99L))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].name").value("Halfling"))
                 .andExpect(jsonPath("$[0].leaf").value(false));
@@ -53,7 +54,7 @@ class SpeciesControllerTest {
         doReturn(ResponseEntity.status(HttpStatus.CREATED).build())
                 .when(speciesService).createSpecies(eq(1L), eq(99L), any());
 
-        mockMvc.perform(post("/api/1/species").param("userId", "99")
+        mockMvc.perform(post("/api/1/species").requestAttr(AuthContext.CURRENT_USER_ID, 99L)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"Lightfoot\",\"parentId\":4,\"sizes\":[\"SMALL\"]}"))
                 .andExpect(status().isCreated());
@@ -69,7 +70,7 @@ class SpeciesControllerTest {
         doReturn(ResponseEntity.ok().build()).when(speciesService)
                 .removeEffect(eq(1L), eq(99L), eq(2L), eq(3L), eq(4L), eq("CONDITION"), eq(5L));
 
-        mockMvc.perform(delete("/api/1/species/2/features/3/passives/4/effects/CONDITION/5").param("userId", "99"))
+        mockMvc.perform(delete("/api/1/species/2/features/3/passives/4/effects/CONDITION/5").requestAttr(AuthContext.CURRENT_USER_ID, 99L))
                 .andExpect(status().isOk());
     }
 }

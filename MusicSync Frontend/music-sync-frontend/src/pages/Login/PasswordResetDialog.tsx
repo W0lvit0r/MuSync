@@ -64,7 +64,7 @@ export default function PasswordResetDialog({
         setTimeout(() => onClose(), 1500);
       } else {
         setMessage("");
-        setError("No registration possible. Check invite code.");
+        setError("Invalid or expired reset code, or the passwords don't match.");
       }
     } catch (error) {
       setMessage("");

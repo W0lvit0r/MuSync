@@ -1,5 +1,6 @@
 package org.wolvitor.ConsentSheet.controller;
 
+import org.wolvitor.common.auth.AuthContext;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -50,7 +51,7 @@ class ConsentSheetControllerTest {
         doReturn(ResponseEntity.ok(List.of(new ConsentSheetEntryDTO(1L, "Blood", "desc", null))))
                 .when(consentSheetService).getSheet(eq(1L), eq(5L));
 
-        mockMvc.perform(get("/api/1/consent-sheet").param("userId", "5"))
+        mockMvc.perform(get("/api/1/consent-sheet").requestAttr(AuthContext.CURRENT_USER_ID, 5L))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].topicName").value("Blood"))
                 .andExpect(jsonPath("$[0].color").doesNotExist());
@@ -65,7 +66,7 @@ class ConsentSheetControllerTest {
                 .when(consentSheetService).upsertSheet(eq(1L), eq(5L), any(UpsertConsentSheetRequestDTO.class));
 
         mockMvc.perform(post("/api/1/consent-sheet")
-                        .param("userId", "5")
+                        .requestAttr(AuthContext.CURRENT_USER_ID, 5L)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
@@ -79,7 +80,7 @@ class ConsentSheetControllerTest {
                 .when(consentSheetService).upsertSheet(eq(1L), eq(5L), any(UpsertConsentSheetRequestDTO.class));
 
         mockMvc.perform(post("/api/1/consent-sheet")
-                        .param("userId", "5")
+                        .requestAttr(AuthContext.CURRENT_USER_ID, 5L)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(new UpsertConsentSheetRequestDTO(List.of()))))
                 .andExpect(status().isBadRequest());
@@ -92,7 +93,7 @@ class ConsentSheetControllerTest {
                 new ConsentTopicSummaryDTO(1L, "Blood", ConsentColor.RED, new ConsentColorCountsDTO(2, 1, 1)))))
                 .when(consentSheetService).getSummary(eq(1L), eq(99L));
 
-        mockMvc.perform(get("/api/1/consent-summary").param("userId", "99"))
+        mockMvc.perform(get("/api/1/consent-summary").requestAttr(AuthContext.CURRENT_USER_ID, 99L))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].worst").value("RED"))
                 .andExpect(jsonPath("$[0].counts.red").value(1));
@@ -104,7 +105,7 @@ class ConsentSheetControllerTest {
         doReturn(ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("message", "nope")))
                 .when(consentSheetService).getSummary(eq(1L), eq(5L));
 
-        mockMvc.perform(get("/api/1/consent-summary").param("userId", "5"))
+        mockMvc.perform(get("/api/1/consent-summary").requestAttr(AuthContext.CURRENT_USER_ID, 5L))
                 .andExpect(status().isForbidden());
     }
 }

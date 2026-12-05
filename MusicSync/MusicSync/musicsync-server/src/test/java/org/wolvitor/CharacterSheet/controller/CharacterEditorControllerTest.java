@@ -1,5 +1,6 @@
 package org.wolvitor.CharacterSheet.controller;
 
+import org.wolvitor.common.auth.AuthContext;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -52,7 +53,7 @@ class CharacterEditorControllerTest {
         dto.setSpecies(List.of());
         doReturn(ResponseEntity.ok(dto)).when(characterCatalogService).catalog(4L, 9L);
 
-        mockMvc.perform(get("/api/4/character-catalog").param("userId", "9"))
+        mockMvc.perform(get("/api/4/character-catalog").requestAttr(AuthContext.CURRENT_USER_ID, 9L))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.classes[0].name").value("Fighter"));
     }
@@ -65,7 +66,7 @@ class CharacterEditorControllerTest {
         fireBolt.setClassIds(List.of(3L));
         doReturn(ResponseEntity.ok(List.of(fireBolt))).when(characterCatalogService).spells(4L, 9L);
 
-        mockMvc.perform(get("/api/4/character-catalog/spells").param("userId", "9"))
+        mockMvc.perform(get("/api/4/character-catalog/spells").requestAttr(AuthContext.CURRENT_USER_ID, 9L))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].name").value("Fire Bolt"))
                 .andExpect(jsonPath("$[0].classIds[0]").value(3));
@@ -78,7 +79,7 @@ class CharacterEditorControllerTest {
         fireBolt.setName("Fire Bolt");
         doReturn(ResponseEntity.ok(fireBolt)).when(characterCatalogService).spell(4L, 9L, 12L);
 
-        mockMvc.perform(get("/api/4/character-catalog/spells/12").param("userId", "9"))
+        mockMvc.perform(get("/api/4/character-catalog/spells/12").requestAttr(AuthContext.CURRENT_USER_ID, 9L))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Fire Bolt"));
     }
@@ -89,7 +90,7 @@ class CharacterEditorControllerTest {
         doReturn(ResponseEntity.status(403).body(Map.of("message", "nope")))
                 .when(characterCatalogService).catalog(4L, 9L);
 
-        mockMvc.perform(get("/api/4/character-catalog").param("userId", "9"))
+        mockMvc.perform(get("/api/4/character-catalog").requestAttr(AuthContext.CURRENT_USER_ID, 9L))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.message").value("nope"));
     }
@@ -106,7 +107,7 @@ class CharacterEditorControllerTest {
                                 && d.getClasses().size() == 1 && d.getClasses().get(0).getClassId() == 5L
                                 && d.getAbilities().get(org.wolvitor.enums.Ability.STR) == 15));
 
-        mockMvc.perform(post("/api/4/characters/native").param("userId", "9")
+        mockMvc.perform(post("/api/4/characters/native").requestAttr(AuthContext.CURRENT_USER_ID, 9L)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"Thorin\",\"speciesId\":3,\"abilities\":{\"STR\":15},"
                                 + "\"classes\":[{\"classId\":5,\"level\":2}]}"))
@@ -121,7 +122,7 @@ class CharacterEditorControllerTest {
         doReturn(ResponseEntity.badRequest().body(Map.of("message", "The character has 1 problem(s).")))
                 .when(characterEditorService).create(any(), any(), any());
 
-        mockMvc.perform(post("/api/4/characters/native").param("userId", "9")
+        mockMvc.perform(post("/api/4/characters/native").requestAttr(AuthContext.CURRENT_USER_ID, 9L)
                         .contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isBadRequest());
     }
@@ -135,7 +136,7 @@ class CharacterEditorControllerTest {
         dto.setAdjustments(List.of(new org.wolvitor.dtos.CharacterSheet.ImportAdjustmentRowDTO("VALUE", 3L, "ARMOR_CLASS", 11)));
         doReturn(ResponseEntity.ok(dto)).when(characterEditorService).getForEdit(4L, 9L, 12L);
 
-        mockMvc.perform(get("/api/4/characters/12/editor").param("userId", "9"))
+        mockMvc.perform(get("/api/4/characters/12/editor").requestAttr(AuthContext.CURRENT_USER_ID, 9L))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Thorin"))
                 .andExpect(jsonPath("$.adjustments[0].kind").value("VALUE"))
@@ -153,7 +154,7 @@ class CharacterEditorControllerTest {
                         org.mockito.ArgumentMatchers.eq(12L),
                         org.mockito.ArgumentMatchers.argThat(d -> d != null && "Thorin".equals(d.getName())));
 
-        mockMvc.perform(put("/api/4/characters/12").param("userId", "9")
+        mockMvc.perform(put("/api/4/characters/12").requestAttr(AuthContext.CURRENT_USER_ID, 9L)
                         .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Thorin\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(12));
@@ -165,7 +166,7 @@ class CharacterEditorControllerTest {
         doReturn(ResponseEntity.status(403).body(Map.of("message", "nope")))
                 .when(characterEditorService).update(any(), any(), any(), any());
 
-        mockMvc.perform(put("/api/4/characters/12").param("userId", "9")
+        mockMvc.perform(put("/api/4/characters/12").requestAttr(AuthContext.CURRENT_USER_ID, 9L)
                         .contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isForbidden());
     }
@@ -179,7 +180,7 @@ class CharacterEditorControllerTest {
         dto.setSkills(List.of(new org.wolvitor.dtos.CharacterSheet.CatalogSkillDTO(7L, "Athletics")));
         doReturn(ResponseEntity.ok(dto)).when(characterCatalogService).catalog(4L, 9L);
 
-        mockMvc.perform(get("/api/4/character-catalog").param("userId", "9"))
+        mockMvc.perform(get("/api/4/character-catalog").requestAttr(AuthContext.CURRENT_USER_ID, 9L))
                 .andExpect(jsonPath("$.skills[0].id").value(7))
                 .andExpect(jsonPath("$.skills[0].name").value("Athletics"));
     }
@@ -197,7 +198,7 @@ class CharacterEditorControllerTest {
         dto.setProficientSkillIds(List.of(7L, 9L));
         doReturn(ResponseEntity.ok(dto)).when(characterEditorService).getForEdit(4L, 9L, 12L);
 
-        mockMvc.perform(get("/api/4/characters/12/editor").param("userId", "9"))
+        mockMvc.perform(get("/api/4/characters/12/editor").requestAttr(AuthContext.CURRENT_USER_ID, 9L))
                 .andExpect(jsonPath("$.picks[0].featureId").value(21))
                 .andExpect(jsonPath("$.picks[0].optionIds[0]").value(22))
                 .andExpect(jsonPath("$.picks[0].values[0]").value("LUTE"))
@@ -215,7 +216,7 @@ class CharacterEditorControllerTest {
                                 && d.getPicks().size() == 1 && d.getPicks().get(0).getFeatureId() == 21L
                                 && d.getPicks().get(0).getOptionIds().equals(List.of(22L))));
 
-        mockMvc.perform(put("/api/4/characters/12").param("userId", "9")
+        mockMvc.perform(put("/api/4/characters/12").requestAttr(AuthContext.CURRENT_USER_ID, 9L)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"picks\":[{\"featureId\":21,\"optionIds\":[22]}]}"))
                 .andExpect(status().isOk());
@@ -233,7 +234,7 @@ class CharacterEditorControllerTest {
                                 && d.getFeats().get(0).getChoiceFeatureId() == 6L
                                 && d.getFeats().get(0).getPicks().get(0).getAbilities().equals(List.of("CON"))));
 
-        mockMvc.perform(put("/api/4/characters/12").param("userId", "9")
+        mockMvc.perform(put("/api/4/characters/12").requestAttr(AuthContext.CURRENT_USER_ID, 9L)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"feats\":[{\"id\":3,\"featId\":5,\"choiceFeatureId\":6,"
                                 + "\"picks\":[{\"featureId\":7,\"abilities\":[\"CON\"]}]}]}"))
@@ -256,7 +257,7 @@ class CharacterEditorControllerTest {
         dto.setImportedSpellcasting(true);
         doReturn(ResponseEntity.ok(dto)).when(characterEditorService).getForEdit(4L, 9L, 12L);
 
-        mockMvc.perform(get("/api/4/characters/12/editor").param("userId", "9"))
+        mockMvc.perform(get("/api/4/characters/12/editor").requestAttr(AuthContext.CURRENT_USER_ID, 9L))
                 .andExpect(jsonPath("$.feats[0].id").value(3))
                 .andExpect(jsonPath("$.feats[0].featId").value(5))
                 .andExpect(jsonPath("$.feats[0].featName").value("Resilient"))
@@ -284,7 +285,7 @@ class CharacterEditorControllerTest {
         dto.setFeats(List.of(feat));
         doReturn(ResponseEntity.ok(dto)).when(characterCatalogService).catalog(4L, 9L);
 
-        mockMvc.perform(get("/api/4/character-catalog").param("userId", "9"))
+        mockMvc.perform(get("/api/4/character-catalog").requestAttr(AuthContext.CURRENT_USER_ID, 9L))
                 .andExpect(jsonPath("$.feats[0].id").value(5))
                 .andExpect(jsonPath("$.feats[0].name").value("Resilient"))
                 .andExpect(jsonPath("$.feats[0].repeatable").value(false))
@@ -298,7 +299,7 @@ class CharacterEditorControllerTest {
         doReturn(ResponseEntity.ok(new org.wolvitor.dtos.CharacterSheet.CharacterEditorDTO()))
                 .when(characterEditorService).deleteAdjustment(4L, 9L, 12L, "SKILL", 33L);
 
-        mockMvc.perform(delete("/api/4/characters/12/adjustments/SKILL/33").param("userId", "9"))
+        mockMvc.perform(delete("/api/4/characters/12/adjustments/SKILL/33").requestAttr(AuthContext.CURRENT_USER_ID, 9L))
                 .andExpect(status().isOk());
     }
 
@@ -308,7 +309,7 @@ class CharacterEditorControllerTest {
         doReturn(ResponseEntity.notFound().build())
                 .when(characterEditorService).deleteAdjustment(any(), any(), any(), any(), any());
 
-        mockMvc.perform(delete("/api/4/characters/12/adjustments/VALUE/1").param("userId", "9"))
+        mockMvc.perform(delete("/api/4/characters/12/adjustments/VALUE/1").requestAttr(AuthContext.CURRENT_USER_ID, 9L))
                 .andExpect(status().isNotFound());
     }
 }

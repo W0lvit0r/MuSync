@@ -72,7 +72,7 @@ class CharacterSpellRowSelectionTest {
     // owner-or-DM guard that must run before the new ambiguity check is the
     // real one -- not a bypassed mock.
     private CharacterSpellService service() {
-        User dm = new User(500L, "DM", "dm@example.invalid", null, null, true, null);
+        User dm = new User(500L, "DM", "dm@example.invalid", null, null, true, null, null);
         lenient().when(campaignRepository.findById(CAMPAIGN_ID)).thenReturn(Optional.of(
                 new Campaign(CAMPAIGN_ID, "Test Campaign", "code", List.of(dm), dm, List.of(), null)));
         return new CharacterSpellService(new CharacterInventoryService(inventoryItemRepository,

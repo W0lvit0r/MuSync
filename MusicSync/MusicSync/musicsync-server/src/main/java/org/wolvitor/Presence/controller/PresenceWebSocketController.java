@@ -1,5 +1,8 @@
 package org.wolvitor.Presence.controller;
 
+import org.springframework.messaging.MessageDeliveryException;
+import org.wolvitor.common.auth.UserPrincipal;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.messaging.handler.annotation.DestinationVariable;
 import org.springframework.messaging.handler.annotation.MessageMapping;
@@ -21,7 +24,11 @@ public class PresenceWebSocketController {
     public void join(@DestinationVariable("campaignId") Long campaignId,
                       @Payload PresenceJoinRequestDTO payload,
                       SimpMessageHeaderAccessor headerAccessor) {
-        presenceService.join(headerAccessor.getSessionId(), campaignId, payload.getUserId());
+        // The user comes from the authenticated session, not from the payload,
+        // so nobody can mark someone else as online.
+        Long userId = UserPrincipal.idOf(headerAccessor.getUser())
+                .orElseThrow(() -> new MessageDeliveryException("Not authenticated."));
+        presenceService.join(headerAccessor.getSessionId(), campaignId, userId);
         playerBoardBroadcaster.broadcast(campaignId);
     }
 

@@ -1,5 +1,6 @@
 package org.wolvitor.CharacterSheet.controller;
 
+import org.wolvitor.common.auth.AuthContext;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -46,7 +47,7 @@ class CharacterControllerTest {
 
         MockMultipartFile file = new MockMultipartFile("file", "sheet.pdf", "application/pdf", "bytes".getBytes());
 
-        mockMvc.perform(multipart("/api/1/characters").file(file).param("userId", "5"))
+        mockMvc.perform(multipart("/api/1/characters").file(file).requestAttr(AuthContext.CURRENT_USER_ID, 5L))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.name").value("Gordon Tumbleweed"));
     }
@@ -59,7 +60,7 @@ class CharacterControllerTest {
 
         MockMultipartFile file = new MockMultipartFile("file", "sheet.pdf", "application/pdf", "bytes".getBytes());
 
-        mockMvc.perform(multipart("/api/1/characters").file(file).param("userId", "5"))
+        mockMvc.perform(multipart("/api/1/characters").file(file).requestAttr(AuthContext.CURRENT_USER_ID, 5L))
                 .andExpect(status().isNotFound());
     }
 
@@ -71,7 +72,7 @@ class CharacterControllerTest {
         doReturn(ResponseEntity.ok(List.of(dto)))
                 .when(characterService).getCharacters(1L, 5L);
 
-        mockMvc.perform(get("/api/1/characters").param("userId", "5"))
+        mockMvc.perform(get("/api/1/characters").requestAttr(AuthContext.CURRENT_USER_ID, 5L))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].name").value("Gordon Tumbleweed"));
     }
@@ -82,7 +83,7 @@ class CharacterControllerTest {
         doReturn(ResponseEntity.notFound().build())
                 .when(characterService).getCharacters(1L, 5L);
 
-        mockMvc.perform(get("/api/1/characters").param("userId", "5"))
+        mockMvc.perform(get("/api/1/characters").requestAttr(AuthContext.CURRENT_USER_ID, 5L))
                 .andExpect(status().isNotFound());
     }
 }

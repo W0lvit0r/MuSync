@@ -1,5 +1,6 @@
 package org.wolvitor.PotionCraft.controller;
 
+import org.wolvitor.common.auth.CurrentUser;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -17,7 +18,7 @@ public class RecipeLearnController {
     public ResponseEntity<?> learn(
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("recipeId") Long recipeId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody LearnRequestDTO request) {
         return recipeLearnService.learn(campaignId, recipeId, userId, request);
     }

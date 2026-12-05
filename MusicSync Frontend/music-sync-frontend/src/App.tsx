@@ -3,7 +3,8 @@ import { useEffect, useState } from "react";
 import { HashRouter, Routes, Route, Navigate } from "react-router-dom";
 import LoginView from "./pages/Login/LoginView";
 import CampaignView from "./pages/Login/Campaign/CampaignView";
-import { loadAuthData } from "./utils/storage";
+import { clearAuthData, loadAuthData } from "./utils/storage";
+import { isTokenUsable } from "./utils/authToken";
 import DashboardViewWrapper from "./pages/MuSync/Dashboard/DashboardViewWrapper";
 import HomepageView from "./pages/Homepage/HomepageView";
 import InventoryView from "./pages/Inventory/InventoryView";
@@ -31,7 +32,13 @@ export default function App() {
     async function fetchAuth() {
       try {
         const data = await loadAuthData();
-        setAuth(data);
+        if (data && !isTokenUsable(data.jwt)) {
+          // Expired or from an older server version: log in again.
+          await clearAuthData();
+          setAuth(null);
+        } else {
+          setAuth(data);
+        }
       } catch (e) {
         console.error("Auth loading failed:", e);
       } finally {
@@ -92,10 +99,7 @@ export default function App() {
             path="/charactersheet/:campaignId/:isOwner/:characterId/edit"
             element={<CharacterEditorView />}
           />
-          <Route
-            path="/notes/:campaignId/:isOwner"
-            element={<NotesView />}
-          />
+          <Route path="/notes/:campaignId/:isOwner" element={<NotesView />} />
           <Route
             path="/dm-space/:campaignId/:isOwner"
             element={<DmSpaceView />}

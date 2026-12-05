@@ -66,7 +66,7 @@ class InventoryAddConcurrencyTest extends PostgresMigrationTestBase {
 
     @Test
     void parallelAddsOfANewStackableItemEndInOneStack() throws Exception {
-        User owner = userRepository.save(new User(null, "Owner", "owner-add-race@example.invalid", null, null, true, null));
+        User owner = userRepository.save(new User(null, "Owner", "owner-add-race@example.invalid", null, null, true, null, null));
         cleanup.add(() -> userRepository.delete(owner));
         Campaign campaign = campaignRepository.save(new Campaign("Add Race", "code-add-race",
                 List.of(owner), owner, Collections.emptyList(), new SettingsEntity(null, "Add Race", false)));

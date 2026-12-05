@@ -66,7 +66,7 @@ class TeamUpServiceTest {
     private static final Long RECIPE_ID = 10L;
 
     private Campaign campaign() {
-        User owner = new User(DM_ID, "DM", "dm@example.invalid", null, null, true, null);
+        User owner = new User(DM_ID, "DM", "dm@example.invalid", null, null, true, null, null);
         return new Campaign(CAMPAIGN_ID, "Test Campaign", "code", Collections.singletonList(owner), owner, Collections.emptyList(), null);
     }
 

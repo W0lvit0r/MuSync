@@ -75,9 +75,9 @@ class CharacterUseStateServiceTest extends PostgresMigrationTestBase {
 
     @BeforeEach
     void seedCampaign() {
-        dm = entityManager.persist(new User(null, "DM", "dm@use-state.invalid", null, null, true, null));
-        player = entityManager.persist(new User(null, "Player", "player@use-state.invalid", null, null, true, null));
-        outsider = entityManager.persist(new User(null, "Outsider", "outsider@use-state.invalid", null, null, true, null));
+        dm = entityManager.persist(new User(null, "DM", "dm@use-state.invalid", null, null, true, null, null));
+        player = entityManager.persist(new User(null, "Player", "player@use-state.invalid", null, null, true, null, null));
+        outsider = entityManager.persist(new User(null, "Outsider", "outsider@use-state.invalid", null, null, true, null, null));
         campaign = entityManager.persist(new Campaign("Use State Campaign", "code-use-state",
                 new ArrayList<>(List.of(dm, player)), dm, Collections.emptyList(),
                 new SettingsEntity(null, "Use State Campaign", false)));
@@ -785,7 +785,7 @@ class CharacterUseStateServiceTest extends PostgresMigrationTestBase {
     @Test
     void nonOwnerNonDmMemberIsForbiddenToSetUseState() {
         User otherMember = entityManager.persist(
-                new User(null, "Other Member", "other-member@use-state.invalid", null, null, true, null));
+                new User(null, "Other Member", "other-member@use-state.invalid", null, null, true, null, null));
         campaign.getUsers().add(otherMember);
         entityManager.persist(campaign);
         Character pc = character("Forbidden Write Pip", player.getId());

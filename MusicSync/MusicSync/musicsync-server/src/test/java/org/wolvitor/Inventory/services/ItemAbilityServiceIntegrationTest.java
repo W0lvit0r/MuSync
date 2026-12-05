@@ -73,7 +73,7 @@ class ItemAbilityServiceIntegrationTest {
 
     @Test
     void removingAContainerActionWithSubActionsAndAPassiveFlushesCleanly() {
-        User dm = userRepository.save(new User(null, "DM", "dm@example.invalid", null, null, true, null));
+        User dm = userRepository.save(new User(null, "DM", "dm@example.invalid", null, null, true, null, null));
         SettingsEntity settings = settingsRepository.save(new SettingsEntity(null, "Test Campaign", false));
         Campaign campaign = campaignRepository.save(new Campaign(
                 "Test Campaign", "code-items", Collections.singletonList(dm), dm, Collections.emptyList(), settings));

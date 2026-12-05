@@ -69,7 +69,7 @@ class FeatTreeFlushTest extends PostgresMigrationTestBase {
 
     private void seedCampaign() {
         dm = entityManager.persist(new User(null, "DM", "dm@feat-tree-flush.invalid",
-                null, null, true, null));
+                null, null, true, null, null));
         campaign = entityManager.persist(new Campaign("Feat Tree Flush Campaign", "code-ftf-1",
                 new ArrayList<>(List.of(dm)), dm, Collections.emptyList(),
                 new SettingsEntity(null, "Feat Tree Flush Campaign", false)));

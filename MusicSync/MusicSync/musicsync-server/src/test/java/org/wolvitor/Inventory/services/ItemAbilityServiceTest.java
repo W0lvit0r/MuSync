@@ -84,8 +84,8 @@ class ItemAbilityServiceTest {
     }
 
     private void givenCampaign() {
-        User dm = new User(DM_ID, "DM", "dm@example.invalid", null, null, true, null);
-        User player = new User(PLAYER_ID, "P", "p@example.invalid", null, null, true, null);
+        User dm = new User(DM_ID, "DM", "dm@example.invalid", null, null, true, null, null);
+        User player = new User(PLAYER_ID, "P", "p@example.invalid", null, null, true, null, null);
         when(campaignRepository.findById(CAMPAIGN_ID)).thenReturn(Optional.of(
                 new Campaign(CAMPAIGN_ID, "Test Campaign", "code", List.of(dm, player), dm, List.of(), null)));
     }

@@ -81,7 +81,7 @@ class SpellUpcastEditFlushTest extends PostgresMigrationTestBase {
 
     private void seedCampaign() {
         dm = entityManager.persist(new User(null, "DM", "dm@spell-upcast-edit.invalid",
-                null, null, true, null));
+                null, null, true, null, null));
         campaign = entityManager.persist(new Campaign("Spell Upcast Edit Campaign", "code-sue-1",
                 new ArrayList<>(List.of(dm)), dm, Collections.emptyList(),
                 new SettingsEntity(null, "Spell Upcast Edit Campaign", false)));

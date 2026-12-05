@@ -53,7 +53,7 @@ class SpellListManagementServiceTest {
     }
 
     private Campaign campaignWithOwner(long ownerId) {
-        User owner = new User(ownerId, "DM", "dm@example.invalid", null, null, true, null);
+        User owner = new User(ownerId, "DM", "dm@example.invalid", null, null, true, null, null);
         return new Campaign(1L, "Test Campaign", "code", Collections.singletonList(owner), owner, Collections.emptyList(), null);
     }
 

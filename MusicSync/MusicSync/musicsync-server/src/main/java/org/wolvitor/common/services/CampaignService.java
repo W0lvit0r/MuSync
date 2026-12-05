@@ -33,17 +33,6 @@ public class CampaignService {
     @Autowired
     private final MusicSyncService musicSyncService;
 
-    public List<CampaignDTO> getAllCampaigns() {
-        List<Campaign> campaigns = campaignRepository.findAll();
-        List<CampaignDTO> dtos = new ArrayList<>();
-
-        campaigns.forEach(campaign -> {
-            dtos.add(toDto(campaign));
-        });
-
-        return dtos;
-    }
-
     public List<CampaignDTO> getAllCampaignsOfUser(long userId) {
         List<Campaign> campaigns = campaignRepository.findAllByUserId(userId);
         List<CampaignDTO> dtos = new ArrayList<>();

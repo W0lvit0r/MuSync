@@ -1,5 +1,6 @@
 package org.wolvitor.Classes.controller;
 
+import org.wolvitor.common.auth.AuthContext;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -46,7 +47,7 @@ class ClassEntryControllerTest {
         doReturn(ResponseEntity.ok(List.of(new ClassEntryDTO(20L, 7L, "Aria", "Cleric", 3, 10L, "Cleric", null, null, null))))
                 .when(classEntryAssignmentService).list(eq(1L), eq(99L));
 
-        mockMvc.perform(get("/api/1/class-entries").param("userId", "99"))
+        mockMvc.perform(get("/api/1/class-entries").requestAttr(AuthContext.CURRENT_USER_ID, 99L))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].entryId").value(20))
                 .andExpect(jsonPath("$[0].characterName").value("Aria"))
@@ -59,7 +60,7 @@ class ClassEntryControllerTest {
         doReturn(ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("message", "only the campaign's DM can access DM-Space")))
                 .when(classEntryAssignmentService).list(eq(1L), eq(5L));
 
-        mockMvc.perform(get("/api/1/class-entries").param("userId", "5"))
+        mockMvc.perform(get("/api/1/class-entries").requestAttr(AuthContext.CURRENT_USER_ID, 5L))
                 .andExpect(status().isForbidden());
     }
 
@@ -70,7 +71,7 @@ class ClassEntryControllerTest {
                 .when(classEntryAssignmentService).assign(eq(1L), eq(99L), eq(20L), any());
 
         mockMvc.perform(put("/api/1/class-entries/20")
-                        .param("userId", "99")
+                        .requestAttr(AuthContext.CURRENT_USER_ID, 99L)
                         .contentType("application/json")
                         .content("{\"classId\":10}"))
                 .andExpect(status().isOk())
@@ -88,7 +89,7 @@ class ClassEntryControllerTest {
                 .when(classEntryAssignmentService).assign(eq(1L), eq(99L), eq(20L), any());
 
         mockMvc.perform(put("/api/1/class-entries/20")
-                        .param("userId", "99")
+                        .requestAttr(AuthContext.CURRENT_USER_ID, 99L)
                         .contentType("application/json")
                         .content("{}"))
                 .andExpect(status().isBadRequest())
@@ -102,7 +103,7 @@ class ClassEntryControllerTest {
                 .when(classEntryAssignmentService).assign(eq(1L), eq(99L), eq(999L), any());
 
         mockMvc.perform(put("/api/1/class-entries/999")
-                        .param("userId", "99")
+                        .requestAttr(AuthContext.CURRENT_USER_ID, 99L)
                         .contentType("application/json")
                         .content("{\"classId\":10}"))
                 .andExpect(status().isNotFound());
@@ -116,7 +117,7 @@ class ClassEntryControllerTest {
                 .when(classEntryAssignmentService).assignSubclass(eq(1L), eq(99L), eq(20L), any());
 
         mockMvc.perform(put("/api/1/class-entries/20/subclass")
-                        .param("userId", "99")
+                        .requestAttr(AuthContext.CURRENT_USER_ID, 99L)
                         .contentType("application/json")
                         .content("{\"subclassId\":70}"))
                 .andExpect(status().isOk())
@@ -136,7 +137,7 @@ class ClassEntryControllerTest {
                 .when(classEntryAssignmentService).assignSubclass(eq(1L), eq(99L), eq(20L), any());
 
         mockMvc.perform(put("/api/1/class-entries/20/subclass")
-                        .param("userId", "99")
+                        .requestAttr(AuthContext.CURRENT_USER_ID, 99L)
                         .contentType("application/json")
                         .content("{\"subclassId\":70}"))
                 .andExpect(status().isBadRequest())

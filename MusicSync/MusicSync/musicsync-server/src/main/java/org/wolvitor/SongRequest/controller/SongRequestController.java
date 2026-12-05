@@ -1,5 +1,6 @@
 package org.wolvitor.SongRequest.controller;
 
+import org.wolvitor.common.auth.CurrentUser;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -16,7 +17,7 @@ public class SongRequestController {
     @PostMapping("/{campaignId}/song-requests")
     public ResponseEntity<?> create(
             @PathVariable("campaignId") Long campaignId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody CreateSongRequestDTO request) {
         return songRequestService.create(campaignId, userId, request);
     }
@@ -24,7 +25,7 @@ public class SongRequestController {
     @GetMapping("/{campaignId}/song-requests")
     public ResponseEntity<?> listPending(
             @PathVariable("campaignId") Long campaignId,
-            @RequestParam("userId") Long userId) {
+            @CurrentUser Long userId) {
         return songRequestService.listPending(campaignId, userId);
     }
 
@@ -32,7 +33,7 @@ public class SongRequestController {
     public ResponseEntity<?> decline(
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("requestId") Long requestId,
-            @RequestParam("userId") Long userId) {
+            @CurrentUser Long userId) {
         return songRequestService.decline(campaignId, requestId, userId);
     }
 
@@ -40,7 +41,7 @@ public class SongRequestController {
     public ResponseEntity<?> play(
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("requestId") Long requestId,
-            @RequestParam("userId") Long userId) {
+            @CurrentUser Long userId) {
         return songRequestService.play(campaignId, requestId, userId);
     }
 }

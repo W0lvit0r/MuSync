@@ -1,5 +1,6 @@
 package org.wolvitor.Scheduling.controller;
 
+import org.wolvitor.common.auth.AuthContext;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -54,7 +55,7 @@ class SchedulingControllerTest {
                 List.of(new DayColorDTO(LocalDate.of(2026, 9, 7), AvailabilityColor.GREEN)), List.of(), List.of())))
                 .when(schedulingService).getSheet(eq(1L), eq(5L));
 
-        mockMvc.perform(get("/api/1/scheduling-sheet").param("userId", "5"))
+        mockMvc.perform(get("/api/1/scheduling-sheet").requestAttr(AuthContext.CURRENT_USER_ID, 5L))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.dayColors[0].date").value("2026-09-07"))
                 .andExpect(jsonPath("$.dayColors[0].color").value("GREEN"));
@@ -70,7 +71,7 @@ class SchedulingControllerTest {
                 .when(schedulingService).upsertSheet(eq(1L), eq(5L), any(UpsertSchedulingSheetRequestDTO.class));
 
         mockMvc.perform(post("/api/1/scheduling-sheet")
-                        .param("userId", "5")
+                        .requestAttr(AuthContext.CURRENT_USER_ID, 5L)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
@@ -84,7 +85,7 @@ class SchedulingControllerTest {
                 .when(schedulingService).upsertSheet(eq(1L), eq(5L), any(UpsertSchedulingSheetRequestDTO.class));
 
         mockMvc.perform(post("/api/1/scheduling-sheet")
-                        .param("userId", "5")
+                        .requestAttr(AuthContext.CURRENT_USER_ID, 5L)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(new UpsertSchedulingSheetRequestDTO(null, null, null))))
                 .andExpect(status().isBadRequest());
@@ -96,7 +97,7 @@ class SchedulingControllerTest {
         doReturn(ResponseEntity.ok(List.of(LocalDate.of(2026, 9, 10))))
                 .when(schedulingService).getStrikeouts(eq(1L));
 
-        mockMvc.perform(get("/api/1/scheduling-strikeouts").param("userId", "5"))
+        mockMvc.perform(get("/api/1/scheduling-strikeouts").requestAttr(AuthContext.CURRENT_USER_ID, 5L))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0]").value("2026-09-10"));
     }
@@ -108,7 +109,7 @@ class SchedulingControllerTest {
                 .when(schedulingService).toggleStrikeout(eq(1L), eq(5L), any(StrikeoutToggleRequestDTO.class));
 
         mockMvc.perform(post("/api/1/scheduling-strikeouts")
-                        .param("userId", "5")
+                        .requestAttr(AuthContext.CURRENT_USER_ID, 5L)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(new StrikeoutToggleRequestDTO(LocalDate.of(2026, 9, 10)))))
                 .andExpect(status().isForbidden());
@@ -122,7 +123,7 @@ class SchedulingControllerTest {
                 .when(schedulingService).getPossibleDates(eq(1L), eq(99L), eq(List.of(5L, 6L)));
 
         mockMvc.perform(get("/api/1/scheduling-possible-dates")
-                        .param("userId", "99")
+                        .requestAttr(AuthContext.CURRENT_USER_ID, 99L)
                         .param("playerIds", "5,6"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].startTime").value("12:00:00"))
@@ -135,7 +136,7 @@ class SchedulingControllerTest {
         doReturn(ResponseEntity.ok(List.of()))
                 .when(schedulingService).getPossibleDates(eq(1L), eq(99L), isNull());
 
-        mockMvc.perform(get("/api/1/scheduling-possible-dates").param("userId", "99"))
+        mockMvc.perform(get("/api/1/scheduling-possible-dates").requestAttr(AuthContext.CURRENT_USER_ID, 99L))
                 .andExpect(status().isOk());
     }
 }

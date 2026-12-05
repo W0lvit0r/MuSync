@@ -1,5 +1,6 @@
 package org.wolvitor.Inventory.controller;
 
+import org.wolvitor.common.auth.AuthContext;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -60,7 +61,7 @@ class CatalogControllerTest {
         when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
         when(catalogService.listCatalog(eq(1L), isNull(), isNull())).thenReturn(List.of(potion()));
 
-        mockMvc.perform(get("/api/1/catalog").param("userId", "99"))
+        mockMvc.perform(get("/api/1/catalog").requestAttr(AuthContext.CURRENT_USER_ID, 99L))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].name").value("Potion"))
                 .andExpect(jsonPath("$[0].isAttunable").value(true));
@@ -72,7 +73,7 @@ class CatalogControllerTest {
         when(catalogService.listCatalog(1L, ItemCategory.GENERAL_ITEM, ItemType.MAGIC_ITEMS)).thenReturn(List.of(potion()));
 
         mockMvc.perform(get("/api/1/catalog")
-                        .param("userId", "99")
+                        .requestAttr(AuthContext.CURRENT_USER_ID, 99L)
                         .param("category", "GENERAL_ITEM")
                         .param("itemType", "MAGIC_ITEMS"))
                 .andExpect(status().isOk())
@@ -82,10 +83,10 @@ class CatalogControllerTest {
     }
 
     @Test
-    void getCatalogReturns400WhenUserIdMissing() throws Exception {
+    void getCatalogReturns401WhenNoAuthenticatedUser() throws Exception {
         when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
 
-        mockMvc.perform(get("/api/1/catalog")).andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/1/catalog")).andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -93,7 +94,7 @@ class CatalogControllerTest {
         when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
         doReturn(ResponseEntity.ok(potion())).when(catalogService).getCatalogItem(1L, 5L, 10L);
 
-        mockMvc.perform(get("/api/1/catalog/10").param("userId", "5"))
+        mockMvc.perform(get("/api/1/catalog/10").requestAttr(AuthContext.CURRENT_USER_ID, 5L))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(10))
                 .andExpect(jsonPath("$.value").value(50.00))
@@ -107,7 +108,7 @@ class CatalogControllerTest {
                 .when(catalogService).createCatalogItem(eq(1L), eq(99L), any(CatalogItemRequestDTO.class));
 
         mockMvc.perform(post("/api/1/catalog")
-                        .param("userId", "99")
+                        .requestAttr(AuthContext.CURRENT_USER_ID, 99L)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"Hide of the Bear\",\"category\":\"ARMOR\",\"rarity\":\"RARE\"," +
                                 "\"isAttunable\":true,\"armor\":{\"baseArmorId\":3,\"baseAC\":13,\"ability\":null}}"))
@@ -133,7 +134,7 @@ class CatalogControllerTest {
                 .when(catalogService).updateCatalogItem(eq(1L), eq(99L), eq(10L), any(CatalogItemRequestDTO.class));
 
         mockMvc.perform(put("/api/1/catalog/10")
-                        .param("userId", "99")
+                        .requestAttr(AuthContext.CURRENT_USER_ID, 99L)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"description\":null,\"value\":\"12.50\"}"))
                 .andExpect(status().isOk());
@@ -150,7 +151,7 @@ class CatalogControllerTest {
         when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
         doReturn(ResponseEntity.ok().build()).when(catalogService).deleteCatalogItem(1L, 99L, 10L);
 
-        mockMvc.perform(delete("/api/1/catalog/10").param("userId", "99"))
+        mockMvc.perform(delete("/api/1/catalog/10").requestAttr(AuthContext.CURRENT_USER_ID, 99L))
                 .andExpect(status().isOk());
     }
 
@@ -162,10 +163,10 @@ class CatalogControllerTest {
         doReturn(ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("message", "nope")))
                 .when(catalogService).updateCatalogItem(eq(1L), eq(5L), eq(10L), any(CatalogItemRequestDTO.class));
 
-        mockMvc.perform(delete("/api/1/catalog/10").param("userId", "99"))
+        mockMvc.perform(delete("/api/1/catalog/10").requestAttr(AuthContext.CURRENT_USER_ID, 99L))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.message").value("still used"));
-        mockMvc.perform(put("/api/1/catalog/10").param("userId", "5")
+        mockMvc.perform(put("/api/1/catalog/10").requestAttr(AuthContext.CURRENT_USER_ID, 5L)
                         .contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isForbidden());
     }

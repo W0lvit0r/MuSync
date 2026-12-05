@@ -92,9 +92,9 @@ class CharacterCatalogServiceTest {
 
     @BeforeEach
     void seed() {
-        dm = entityManager.persist(new User(null, "DM", "dm@catalog-service.invalid", null, null, true, null));
-        player = entityManager.persist(new User(null, "Player", "player@catalog-service.invalid", null, null, true, null));
-        outsider = entityManager.persist(new User(null, "Out", "out@catalog-service.invalid", null, null, true, null));
+        dm = entityManager.persist(new User(null, "DM", "dm@catalog-service.invalid", null, null, true, null, null));
+        player = entityManager.persist(new User(null, "Player", "player@catalog-service.invalid", null, null, true, null, null));
+        outsider = entityManager.persist(new User(null, "Out", "out@catalog-service.invalid", null, null, true, null, null));
         campaignA = entityManager.persist(new Campaign("Catalog A", "code-cat-a",
                 new ArrayList<>(List.of(dm, player)), dm, Collections.emptyList(),
                 new SettingsEntity(null, "Catalog A", false)));

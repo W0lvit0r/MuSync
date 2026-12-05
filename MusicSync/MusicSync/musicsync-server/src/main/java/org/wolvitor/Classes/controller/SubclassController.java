@@ -1,5 +1,6 @@
 package org.wolvitor.Classes.controller;
 
+import org.wolvitor.common.auth.CurrentUser;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -9,7 +10,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.wolvitor.Classes.services.SubclassService;
 import org.wolvitor.dtos.Classes.ActionRequestDTO;
@@ -30,7 +30,7 @@ public class SubclassController {
     @GetMapping("/{campaignId}/subclasses")
     public ResponseEntity<?> listGroups(
             @PathVariable("campaignId") Long campaignId,
-            @RequestParam("userId") Long userId) {
+            @CurrentUser Long userId) {
         return subclassService.listGroups(campaignId, userId);
     }
 
@@ -38,14 +38,14 @@ public class SubclassController {
     public ResponseEntity<?> getSubclass(
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("subclassId") Long subclassId,
-            @RequestParam("userId") Long userId) {
+            @CurrentUser Long userId) {
         return subclassService.getSubclass(campaignId, userId, subclassId);
     }
 
     @PostMapping("/{campaignId}/subclasses")
     public ResponseEntity<?> createSubclass(
             @PathVariable("campaignId") Long campaignId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody SubclassRequestDTO request) {
         return subclassService.createSubclass(campaignId, userId, request);
     }
@@ -56,7 +56,7 @@ public class SubclassController {
     public ResponseEntity<?> renameSubclass(
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("subclassId") Long subclassId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody SubclassRequestDTO request) {
         return subclassService.renameSubclass(campaignId, userId, subclassId, request);
     }
@@ -65,7 +65,7 @@ public class SubclassController {
     public ResponseEntity<?> deleteSubclass(
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("subclassId") Long subclassId,
-            @RequestParam("userId") Long userId) {
+            @CurrentUser Long userId) {
         return subclassService.deleteSubclass(campaignId, userId, subclassId);
     }
 
@@ -76,7 +76,7 @@ public class SubclassController {
     public ResponseEntity<?> clearCasterProgression(
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("subclassId") Long subclassId,
-            @RequestParam("userId") Long userId) {
+            @CurrentUser Long userId) {
         return subclassService.clearCasterProgression(campaignId, userId, subclassId);
     }
 
@@ -86,7 +86,7 @@ public class SubclassController {
     public ResponseEntity<?> setBudgets(
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("subclassId") Long subclassId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody ClassSpellBudgetsRequestDTO request) {
         return subclassService.setBudgets(campaignId, userId, subclassId, request);
     }
@@ -98,7 +98,7 @@ public class SubclassController {
     public ResponseEntity<?> addFeature(
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("subclassId") Long subclassId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody FeatureRequestDTO request) {
         return subclassService.addFeature(campaignId, userId, subclassId, request);
     }
@@ -108,7 +108,7 @@ public class SubclassController {
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("subclassId") Long subclassId,
             @PathVariable("featureId") Long featureId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody FeatureRequestDTO request) {
         return subclassService.editFeature(campaignId, userId, subclassId, featureId, request);
     }
@@ -118,7 +118,7 @@ public class SubclassController {
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("subclassId") Long subclassId,
             @PathVariable("featureId") Long featureId,
-            @RequestParam("userId") Long userId) {
+            @CurrentUser Long userId) {
         return subclassService.removeFeature(campaignId, userId, subclassId, featureId);
     }
 
@@ -127,7 +127,7 @@ public class SubclassController {
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("subclassId") Long subclassId,
             @PathVariable("choiceId") Long choiceId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody OptionRequestDTO request) {
         return subclassService.addOption(campaignId, userId, subclassId, choiceId, request);
     }
@@ -137,7 +137,7 @@ public class SubclassController {
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("subclassId") Long subclassId,
             @PathVariable("featureId") Long featureId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody ActionRequestDTO request) {
         return subclassService.addAction(campaignId, userId, subclassId, featureId, request);
     }
@@ -148,7 +148,7 @@ public class SubclassController {
             @PathVariable("subclassId") Long subclassId,
             @PathVariable("featureId") Long featureId,
             @PathVariable("actionId") Long actionId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody ActionRequestDTO request) {
         return subclassService.editAction(campaignId, userId, subclassId, featureId, actionId, request);
     }
@@ -159,7 +159,7 @@ public class SubclassController {
             @PathVariable("subclassId") Long subclassId,
             @PathVariable("featureId") Long featureId,
             @PathVariable("actionId") Long actionId,
-            @RequestParam("userId") Long userId) {
+            @CurrentUser Long userId) {
         return subclassService.removeAction(campaignId, userId, subclassId, featureId, actionId);
     }
 
@@ -168,7 +168,7 @@ public class SubclassController {
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("subclassId") Long subclassId,
             @PathVariable("featureId") Long featureId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody PassiveRequestDTO request) {
         return subclassService.addPassive(campaignId, userId, subclassId, featureId, request);
     }
@@ -179,7 +179,7 @@ public class SubclassController {
             @PathVariable("subclassId") Long subclassId,
             @PathVariable("featureId") Long featureId,
             @PathVariable("passiveId") Long passiveId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody PassiveRequestDTO request) {
         return subclassService.editPassive(campaignId, userId, subclassId, featureId, passiveId, request);
     }
@@ -190,7 +190,7 @@ public class SubclassController {
             @PathVariable("subclassId") Long subclassId,
             @PathVariable("featureId") Long featureId,
             @PathVariable("passiveId") Long passiveId,
-            @RequestParam("userId") Long userId) {
+            @CurrentUser Long userId) {
         return subclassService.removePassive(campaignId, userId, subclassId, featureId, passiveId);
     }
 
@@ -200,7 +200,7 @@ public class SubclassController {
             @PathVariable("subclassId") Long subclassId,
             @PathVariable("featureId") Long featureId,
             @PathVariable("passiveId") Long passiveId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody EffectRequestDTO request) {
         return subclassService.addEffect(campaignId, userId, subclassId, featureId, passiveId, request);
     }
@@ -213,7 +213,7 @@ public class SubclassController {
             @PathVariable("passiveId") Long passiveId,
             @PathVariable("effectType") String effectType,
             @PathVariable("effectId") Long effectId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody EffectRequestDTO request) {
         return subclassService.editEffect(campaignId, userId, subclassId, featureId, passiveId, effectType, effectId, request);
     }
@@ -226,7 +226,7 @@ public class SubclassController {
             @PathVariable("passiveId") Long passiveId,
             @PathVariable("effectType") String effectType,
             @PathVariable("effectId") Long effectId,
-            @RequestParam("userId") Long userId) {
+            @CurrentUser Long userId) {
         return subclassService.removeEffect(campaignId, userId, subclassId, featureId, passiveId, effectType, effectId);
     }
 }
