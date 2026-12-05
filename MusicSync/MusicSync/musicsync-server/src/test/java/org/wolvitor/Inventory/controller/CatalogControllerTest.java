@@ -83,10 +83,10 @@ class CatalogControllerTest {
     }
 
     @Test
-    void getCatalogReturns400WhenUserIdMissing() throws Exception {
+    void getCatalogReturns401WhenNoAuthenticatedUser() throws Exception {
         when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
 
-        mockMvc.perform(get("/api/1/catalog")).andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/1/catalog")).andExpect(status().isUnauthorized());
     }
 
     @Test

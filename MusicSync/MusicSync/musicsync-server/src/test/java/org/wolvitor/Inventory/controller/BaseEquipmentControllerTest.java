@@ -103,10 +103,10 @@ class BaseEquipmentControllerTest {
     }
 
     @Test
-    void userIdIsRequired() throws Exception {
+    void unauthenticatedRequestIsRejected() throws Exception {
         when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
 
-        mockMvc.perform(get("/api/1/base-armors")).andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/1/base-armors")).andExpect(status().isUnauthorized());
     }
 
     @Test

@@ -19,6 +19,10 @@ jobs:
           distribution: temurin
           java-version: "17"
           cache: maven
+      - name: Let Testcontainers talk to the runner's Docker
+        # Testcontainers 1.20 asks for Docker API 1.32 by default, which current
+        # Docker Engines refuse (minimum 1.40). Pin a supported version.
+        run: echo "api.version=1.44" > ~/.docker-java.properties
       - name: Build and test
         # The migration tests start PostgreSQL in Docker, which the runner provides.
         run: mvn -B test
