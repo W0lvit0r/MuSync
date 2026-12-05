@@ -12,3 +12,7 @@ MusicSync/TestData/
 
 # Stray local output
 test-output.txt
+
+# Internal planning notes and agent reports (kept locally, not published)
+NEXT/
+**/docs/superpowers/
