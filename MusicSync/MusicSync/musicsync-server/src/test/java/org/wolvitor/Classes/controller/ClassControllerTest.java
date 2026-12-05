@@ -1,5 +1,6 @@
 package org.wolvitor.Classes.controller;
 
+import org.wolvitor.common.auth.AuthContext;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -55,7 +56,7 @@ class ClassControllerTest {
         doReturn(ResponseEntity.ok(List.of(new ClassDTO(1L, 1L, "Barbarian", List.of()))))
                 .when(classManagementService).listClasses(eq(1L), eq(99L));
 
-        mockMvc.perform(get("/api/1/classes").param("userId", "99"))
+        mockMvc.perform(get("/api/1/classes").requestAttr(AuthContext.CURRENT_USER_ID, 99L))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].name").value("Barbarian"));
     }
@@ -71,7 +72,7 @@ class ClassControllerTest {
         doReturn(ResponseEntity.ok(List.of(global)))
                 .when(classManagementService).listClasses(eq(1L), eq(99L));
 
-        mockMvc.perform(get("/api/1/classes").param("userId", "99"))
+        mockMvc.perform(get("/api/1/classes").requestAttr(AuthContext.CURRENT_USER_ID, 99L))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].campaignId").value(nullValue()))
                 .andExpect(jsonPath("$[0].budgets[0].classLevel").value(1));
@@ -83,7 +84,7 @@ class ClassControllerTest {
         doReturn(ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("message", "nope")))
                 .when(classManagementService).listClasses(eq(1L), eq(5L));
 
-        mockMvc.perform(get("/api/1/classes").param("userId", "5"))
+        mockMvc.perform(get("/api/1/classes").requestAttr(AuthContext.CURRENT_USER_ID, 5L))
                 .andExpect(status().isForbidden());
     }
 
@@ -94,7 +95,7 @@ class ClassControllerTest {
                 .when(classManagementService).createClass(eq(1L), eq(99L), any());
 
         mockMvc.perform(post("/api/1/classes")
-                        .param("userId", "99")
+                        .requestAttr(AuthContext.CURRENT_USER_ID, 99L)
                         .contentType("application/json")
                         .content("{\"name\":\"Barbarian\"}"))
                 .andExpect(status().isCreated())
@@ -106,7 +107,7 @@ class ClassControllerTest {
         when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
         doReturn(ResponseEntity.ok().build()).when(classManagementService).deleteClass(eq(1L), eq(99L), eq(5L));
 
-        mockMvc.perform(delete("/api/1/classes/5").param("userId", "99"))
+        mockMvc.perform(delete("/api/1/classes/5").requestAttr(AuthContext.CURRENT_USER_ID, 99L))
                 .andExpect(status().isOk());
     }
 
@@ -116,7 +117,7 @@ class ClassControllerTest {
         doReturn(ResponseEntity.ok(new ClassDTO(5L, 1L, "Barbarian", List.of())))
                 .when(classManagementService).getClass(eq(1L), eq(99L), eq(5L));
 
-        mockMvc.perform(get("/api/1/classes/5").param("userId", "99"))
+        mockMvc.perform(get("/api/1/classes/5").requestAttr(AuthContext.CURRENT_USER_ID, 99L))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Barbarian"));
     }
@@ -131,7 +132,7 @@ class ClassControllerTest {
         doReturn(ResponseEntity.ok(dto))
                 .when(classManagementService).getClass(eq(1L), eq(99L), eq(5L));
 
-        mockMvc.perform(get("/api/1/classes/5").param("userId", "99"))
+        mockMvc.perform(get("/api/1/classes/5").requestAttr(AuthContext.CURRENT_USER_ID, 99L))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.casterProgression").value(nullValue()));
     }
@@ -144,7 +145,7 @@ class ClassControllerTest {
         doReturn(ResponseEntity.ok(dto))
                 .when(classManagementService).getClass(eq(1L), eq(99L), eq(5L));
 
-        mockMvc.perform(get("/api/1/classes/5").param("userId", "99"))
+        mockMvc.perform(get("/api/1/classes/5").requestAttr(AuthContext.CURRENT_USER_ID, 99L))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.casterProgression").value("FULL"));
     }
@@ -160,7 +161,7 @@ class ClassControllerTest {
                 .when(classManagementService).updateClass(eq(1L), eq(99L), eq(5L), any());
 
         mockMvc.perform(put("/api/1/classes/5")
-                        .param("userId", "99")
+                        .requestAttr(AuthContext.CURRENT_USER_ID, 99L)
                         .contentType("application/json")
                         .content("{\"name\":\"Berserker\"}"))
                 .andExpect(status().isOk())
@@ -176,7 +177,7 @@ class ClassControllerTest {
                 .when(classManagementService).updateClass(eq(1L), eq(99L), eq(5L), any());
 
         mockMvc.perform(put("/api/1/classes/5")
-                        .param("userId", "99")
+                        .requestAttr(AuthContext.CURRENT_USER_ID, 99L)
                         .contentType("application/json")
                         .content("{\"name\":\"Berserker\",\"casterProgression\":\"FULL\"}"))
                 .andExpect(status().isOk())
@@ -199,7 +200,7 @@ class ClassControllerTest {
         when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
 
         mockMvc.perform(put("/api/1/classes/5")
-                        .param("userId", "99")
+                        .requestAttr(AuthContext.CURRENT_USER_ID, 99L)
                         .contentType("application/json")
                         .content("{\"name\":\"Berserker\",\"casterProgression\":\"NOT_A_REAL_PROGRESSION\"}"))
                 .andExpect(status().isBadRequest());
@@ -221,7 +222,7 @@ class ClassControllerTest {
                 .when(classManagementService).updateClass(eq(1L), eq(99L), eq(5L), any());
 
         mockMvc.perform(put("/api/1/classes/5")
-                        .param("userId", "99")
+                        .requestAttr(AuthContext.CURRENT_USER_ID, 99L)
                         .contentType("application/json")
                         .content("{\"name\":\"Runeblade\",\"mainAbilities\":[\"STR\",null]}"))
                 .andExpect(status().isBadRequest())
@@ -243,7 +244,7 @@ class ClassControllerTest {
                 .when(classManagementService).setBudgets(eq(1L), eq(99L), eq(5L), any());
 
         mockMvc.perform(put("/api/1/classes/5/budgets")
-                        .param("userId", "99")
+                        .requestAttr(AuthContext.CURRENT_USER_ID, 99L)
                         .contentType("application/json")
                         .content("{\"rows\":[{\"classLevel\":1,\"cantripsKnown\":2}]}"))
                 .andExpect(status().isOk())
@@ -261,7 +262,7 @@ class ClassControllerTest {
                 .when(classManagementService).setReplaces(eq(1L), eq(99L), eq(5L), any());
 
         mockMvc.perform(put("/api/1/classes/5/replaces")
-                        .param("userId", "99")
+                        .requestAttr(AuthContext.CURRENT_USER_ID, 99L)
                         .contentType("application/json")
                         .content("{\"replacesClassId\":10}"))
                 .andExpect(status().isOk())
@@ -279,7 +280,7 @@ class ClassControllerTest {
                 .when(classManagementService).setReplaces(eq(1L), eq(99L), eq(5L), any());
 
         mockMvc.perform(put("/api/1/classes/5/replaces")
-                        .param("userId", "99")
+                        .requestAttr(AuthContext.CURRENT_USER_ID, 99L)
                         .contentType("application/json")
                         .content("{\"replacesClassId\":null}"))
                 .andExpect(status().isOk())
@@ -293,7 +294,7 @@ class ClassControllerTest {
                 .when(classManagementService).setReplaces(eq(1L), eq(99L), eq(5L), any());
 
         mockMvc.perform(put("/api/1/classes/5/replaces")
-                        .param("userId", "99")
+                        .requestAttr(AuthContext.CURRENT_USER_ID, 99L)
                         .contentType("application/json")
                         .content("{\"replacesClassId\":999}"))
                 .andExpect(status().isBadRequest())
@@ -309,7 +310,7 @@ class ClassControllerTest {
                 .when(classManagementService).copyClass(eq(1L), eq(99L), eq(10L), any());
 
         mockMvc.perform(post("/api/1/classes/10/copy")
-                        .param("userId", "99")
+                        .requestAttr(AuthContext.CURRENT_USER_ID, 99L)
                         .contentType("application/json")
                         .content("{\"name\":\"Battle Priest\"}"))
                 .andExpect(status().isCreated())
@@ -328,7 +329,7 @@ class ClassControllerTest {
         doReturn(ResponseEntity.status(HttpStatus.CREATED).body(new ClassDTO(12L, 1L, "Cleric (Homebrew)", List.of())))
                 .when(classManagementService).copyClass(eq(1L), eq(99L), eq(10L), any());
 
-        mockMvc.perform(post("/api/1/classes/10/copy").param("userId", "99"))
+        mockMvc.perform(post("/api/1/classes/10/copy").requestAttr(AuthContext.CURRENT_USER_ID, 99L))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.name").value("Cleric (Homebrew)"));
 
@@ -341,7 +342,7 @@ class ClassControllerTest {
         doReturn(ResponseEntity.badRequest().body(Map.of("message", "only global classes can be copied")))
                 .when(classManagementService).copyClass(eq(1L), eq(99L), eq(5L), any());
 
-        mockMvc.perform(post("/api/1/classes/5/copy").param("userId", "99"))
+        mockMvc.perform(post("/api/1/classes/5/copy").requestAttr(AuthContext.CURRENT_USER_ID, 99L))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("only global classes can be copied"));
     }
@@ -356,7 +357,7 @@ class ClassControllerTest {
                 .when(classManagementService).addFeature(eq(1L), eq(99L), eq(5L), any());
 
         mockMvc.perform(post("/api/1/classes/5/features")
-                        .param("userId", "99")
+                        .requestAttr(AuthContext.CURRENT_USER_ID, 99L)
                         .contentType("application/json")
                         .content("{\"level\":1,\"name\":\"Rage\",\"description\":\"Rage\",\"maxUses\":2,\"regainAt\":\"LONG_REST\"}"))
                 .andExpect(status().isCreated())
@@ -379,7 +380,7 @@ class ClassControllerTest {
                 .when(classManagementService).addOption(eq(1L), eq(9L), eq(2L), eq(3L), any());
 
         mockMvc.perform(post("/api/1/classes/2/features/3/options")
-                        .param("userId", "9")
+                        .requestAttr(AuthContext.CURRENT_USER_ID, 9L)
                         .contentType("application/json")
                         .content("{\"name\":\"Archery\",\"description\":\"+2 to ranged attack rolls.\"}"))
                 .andExpect(status().isCreated())
@@ -400,7 +401,7 @@ class ClassControllerTest {
                 .when(classManagementService).editFeature(eq(1L), eq(99L), eq(5L), eq(20L), any());
 
         mockMvc.perform(put("/api/1/classes/5/features/20")
-                        .param("userId", "99")
+                        .requestAttr(AuthContext.CURRENT_USER_ID, 99L)
                         .contentType("application/json")
                         .content("{\"level\":2,\"description\":\"Rage (updated)\"}"))
                 .andExpect(status().isOk());
@@ -412,7 +413,7 @@ class ClassControllerTest {
         doReturn(ResponseEntity.ok(new ClassDTO(5L, 1L, "Barbarian", List.of())))
                 .when(classManagementService).removeFeature(eq(1L), eq(99L), eq(5L), eq(20L));
 
-        mockMvc.perform(delete("/api/1/classes/5/features/20").param("userId", "99"))
+        mockMvc.perform(delete("/api/1/classes/5/features/20").requestAttr(AuthContext.CURRENT_USER_ID, 99L))
                 .andExpect(status().isOk());
     }
 
@@ -423,7 +424,7 @@ class ClassControllerTest {
                 .when(classManagementService).addAction(eq(1L), eq(99L), eq(5L), eq(20L), any());
 
         mockMvc.perform(post("/api/1/classes/5/features/20/actions")
-                        .param("userId", "99")
+                        .requestAttr(AuthContext.CURRENT_USER_ID, 99L)
                         .contentType("application/json")
                         .content("{\"actionType\":\"BONUS_ACTION\",\"isAttack\":false,\"name\":\"Rage\",\"description\":\"Rage\"}"))
                 .andExpect(status().isCreated());
@@ -436,7 +437,7 @@ class ClassControllerTest {
                 .when(classManagementService).editAction(eq(1L), eq(99L), eq(5L), eq(20L), eq(30L), any());
 
         mockMvc.perform(put("/api/1/classes/5/features/20/actions/30")
-                        .param("userId", "99")
+                        .requestAttr(AuthContext.CURRENT_USER_ID, 99L)
                         .contentType("application/json")
                         .content("{\"actionType\":\"BONUS_ACTION\",\"isAttack\":false,\"name\":\"Rage\",\"description\":\"Rage\"}"))
                 .andExpect(status().isOk());
@@ -448,7 +449,7 @@ class ClassControllerTest {
         doReturn(ResponseEntity.ok(new ClassDTO(5L, 1L, "Barbarian", List.of())))
                 .when(classManagementService).removeAction(eq(1L), eq(99L), eq(5L), eq(20L), eq(30L));
 
-        mockMvc.perform(delete("/api/1/classes/5/features/20/actions/30").param("userId", "99"))
+        mockMvc.perform(delete("/api/1/classes/5/features/20/actions/30").requestAttr(AuthContext.CURRENT_USER_ID, 99L))
                 .andExpect(status().isOk());
     }
 
@@ -459,7 +460,7 @@ class ClassControllerTest {
                 .when(classManagementService).addPassive(eq(1L), eq(99L), eq(5L), eq(20L), any());
 
         mockMvc.perform(post("/api/1/classes/5/features/20/passives")
-                        .param("userId", "99")
+                        .requestAttr(AuthContext.CURRENT_USER_ID, 99L)
                         .contentType("application/json")
                         .content("{\"name\":\"Unarmored Defense\",\"description\":\"AC bonus\",\"effects\":[]}"))
                 .andExpect(status().isCreated());
@@ -472,7 +473,7 @@ class ClassControllerTest {
                 .when(classManagementService).editPassive(eq(1L), eq(99L), eq(5L), eq(20L), eq(30L), any());
 
         mockMvc.perform(put("/api/1/classes/5/features/20/passives/30")
-                        .param("userId", "99")
+                        .requestAttr(AuthContext.CURRENT_USER_ID, 99L)
                         .contentType("application/json")
                         .content("{\"name\":\"Unarmored Defense\",\"description\":\"AC bonus\",\"effects\":[]}"))
                 .andExpect(status().isOk());
@@ -484,7 +485,7 @@ class ClassControllerTest {
         doReturn(ResponseEntity.ok(new ClassDTO(5L, 1L, "Barbarian", List.of())))
                 .when(classManagementService).removePassive(eq(1L), eq(99L), eq(5L), eq(20L), eq(30L));
 
-        mockMvc.perform(delete("/api/1/classes/5/features/20/passives/30").param("userId", "99"))
+        mockMvc.perform(delete("/api/1/classes/5/features/20/passives/30").requestAttr(AuthContext.CURRENT_USER_ID, 99L))
                 .andExpect(status().isOk());
     }
 
@@ -495,7 +496,7 @@ class ClassControllerTest {
                 .when(classManagementService).addEffect(eq(1L), eq(99L), eq(5L), eq(20L), eq(30L), any());
 
         mockMvc.perform(post("/api/1/classes/5/features/20/passives/30/effects")
-                        .param("userId", "99")
+                        .requestAttr(AuthContext.CURRENT_USER_ID, 99L)
                         .contentType("application/json")
                         .content("{\"effectType\":\"CONDITION\",\"condition\":\"POISONED\",\"mode\":\"IMMUNE\"}"))
                 .andExpect(status().isCreated());
@@ -508,7 +509,7 @@ class ClassControllerTest {
                 .when(classManagementService).editEffect(eq(1L), eq(99L), eq(5L), eq(20L), eq(30L), eq("CONDITION"), eq(40L), any());
 
         mockMvc.perform(put("/api/1/classes/5/features/20/passives/30/effects/CONDITION/40")
-                        .param("userId", "99")
+                        .requestAttr(AuthContext.CURRENT_USER_ID, 99L)
                         .contentType("application/json")
                         .content("{\"effectType\":\"CONDITION\",\"condition\":\"POISONED\",\"mode\":\"IMMUNE\"}"))
                 .andExpect(status().isOk());
@@ -520,7 +521,7 @@ class ClassControllerTest {
         doReturn(ResponseEntity.ok(new ClassDTO(5L, 1L, "Barbarian", List.of())))
                 .when(classManagementService).removeEffect(eq(1L), eq(99L), eq(5L), eq(20L), eq(30L), eq("CONDITION"), eq(40L));
 
-        mockMvc.perform(delete("/api/1/classes/5/features/20/passives/30/effects/CONDITION/40").param("userId", "99"))
+        mockMvc.perform(delete("/api/1/classes/5/features/20/passives/30/effects/CONDITION/40").requestAttr(AuthContext.CURRENT_USER_ID, 99L))
                 .andExpect(status().isOk());
     }
 }

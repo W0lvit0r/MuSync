@@ -1,5 +1,6 @@
 package org.wolvitor.Classes.controller;
 
+import org.wolvitor.common.auth.AuthContext;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -53,7 +54,7 @@ class SubclassControllerTest {
         SubclassGroupDTO group = new SubclassGroupDTO(1L, "Cleric", null, "Divine Domain", 1, List.of());
         doReturn(ResponseEntity.ok(List.of(group))).when(subclassService).listGroups(eq(1L), eq(99L));
 
-        mockMvc.perform(get("/api/1/subclasses").param("userId", "99"))
+        mockMvc.perform(get("/api/1/subclasses").requestAttr(AuthContext.CURRENT_USER_ID, 99L))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].className").value("Cleric"));
 
@@ -66,7 +67,7 @@ class SubclassControllerTest {
         doReturn(ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("message", "nope")))
                 .when(subclassService).listGroups(eq(1L), eq(5L));
 
-        mockMvc.perform(get("/api/1/subclasses").param("userId", "5"))
+        mockMvc.perform(get("/api/1/subclasses").requestAttr(AuthContext.CURRENT_USER_ID, 5L))
                 .andExpect(status().isForbidden());
     }
 
@@ -76,7 +77,7 @@ class SubclassControllerTest {
         SubclassDTO dto = new SubclassDTO(7L, 1L, "Cleric", 1L, "Life Domain", false, List.of());
         doReturn(ResponseEntity.ok(dto)).when(subclassService).getSubclass(eq(1L), eq(99L), eq(7L));
 
-        mockMvc.perform(get("/api/1/subclasses/7").param("userId", "99"))
+        mockMvc.perform(get("/api/1/subclasses/7").requestAttr(AuthContext.CURRENT_USER_ID, 99L))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Life Domain"));
 
@@ -88,7 +89,7 @@ class SubclassControllerTest {
         when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
         doReturn(ResponseEntity.notFound().build()).when(subclassService).getSubclass(eq(1L), eq(99L), eq(7L));
 
-        mockMvc.perform(get("/api/1/subclasses/7").param("userId", "99"))
+        mockMvc.perform(get("/api/1/subclasses/7").requestAttr(AuthContext.CURRENT_USER_ID, 99L))
                 .andExpect(status().isNotFound());
     }
 
@@ -100,7 +101,7 @@ class SubclassControllerTest {
                 .when(subclassService).createSubclass(eq(1L), eq(99L), any());
 
         mockMvc.perform(post("/api/1/subclasses")
-                        .param("userId", "99")
+                        .requestAttr(AuthContext.CURRENT_USER_ID, 99L)
                         .contentType("application/json")
                         .content("{\"classId\":1,\"name\":\"Life Domain\"}"))
                 .andExpect(status().isCreated())
@@ -120,7 +121,7 @@ class SubclassControllerTest {
                 .when(subclassService).renameSubclass(eq(1L), eq(99L), eq(7L), any());
 
         mockMvc.perform(put("/api/1/subclasses/7")
-                        .param("userId", "99")
+                        .requestAttr(AuthContext.CURRENT_USER_ID, 99L)
                         .contentType("application/json")
                         .content("{\"name\":\"Life Domain Renamed\"}"))
                 .andExpect(status().isOk())
@@ -136,7 +137,7 @@ class SubclassControllerTest {
         when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
         doReturn(ResponseEntity.ok().build()).when(subclassService).deleteSubclass(eq(1L), eq(99L), eq(7L));
 
-        mockMvc.perform(delete("/api/1/subclasses/7").param("userId", "99"))
+        mockMvc.perform(delete("/api/1/subclasses/7").requestAttr(AuthContext.CURRENT_USER_ID, 99L))
                 .andExpect(status().isOk());
 
         verify(subclassService).deleteSubclass(1L, 99L, 7L);
@@ -148,7 +149,7 @@ class SubclassControllerTest {
         doReturn(ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", "in use")))
                 .when(subclassService).deleteSubclass(eq(1L), eq(99L), eq(7L));
 
-        mockMvc.perform(delete("/api/1/subclasses/7").param("userId", "99"))
+        mockMvc.perform(delete("/api/1/subclasses/7").requestAttr(AuthContext.CURRENT_USER_ID, 99L))
                 .andExpect(status().isConflict());
     }
 
@@ -159,7 +160,7 @@ class SubclassControllerTest {
         doReturn(ResponseEntity.ok(dto))
                 .when(subclassService).clearCasterProgression(eq(1L), eq(99L), eq(7L));
 
-        mockMvc.perform(delete("/api/1/subclasses/7/caster-progression").param("userId", "99"))
+        mockMvc.perform(delete("/api/1/subclasses/7/caster-progression").requestAttr(AuthContext.CURRENT_USER_ID, 99L))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Life Domain"));
 
@@ -171,7 +172,7 @@ class SubclassControllerTest {
         when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
         doReturn(ResponseEntity.notFound().build()).when(subclassService).clearCasterProgression(eq(1L), eq(99L), eq(7L));
 
-        mockMvc.perform(delete("/api/1/subclasses/7/caster-progression").param("userId", "99"))
+        mockMvc.perform(delete("/api/1/subclasses/7/caster-progression").requestAttr(AuthContext.CURRENT_USER_ID, 99L))
                 .andExpect(status().isNotFound());
     }
 
@@ -181,7 +182,7 @@ class SubclassControllerTest {
         doReturn(ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("message", "only the campaign's DM can access DM-Space")))
                 .when(subclassService).clearCasterProgression(eq(1L), eq(5L), eq(7L));
 
-        mockMvc.perform(delete("/api/1/subclasses/7/caster-progression").param("userId", "5"))
+        mockMvc.perform(delete("/api/1/subclasses/7/caster-progression").requestAttr(AuthContext.CURRENT_USER_ID, 5L))
                 .andExpect(status().isForbidden());
     }
 
@@ -195,7 +196,7 @@ class SubclassControllerTest {
                 .when(subclassService).addFeature(eq(1L), eq(99L), eq(7L), any());
 
         mockMvc.perform(post("/api/1/subclasses/7/features")
-                        .param("userId", "99")
+                        .requestAttr(AuthContext.CURRENT_USER_ID, 99L)
                         .contentType("application/json")
                         .content("{\"level\":3,\"name\":\"Disciple of Life\",\"description\":\"Heal more\",\"kind\":\"GRANTED\"}"))
                 .andExpect(status().isCreated())
@@ -216,7 +217,7 @@ class SubclassControllerTest {
                 .when(subclassService).editEffect(eq(1L), eq(99L), eq(7L), eq(20L), eq(30L), eq("CONDITION"), eq(40L), any());
 
         mockMvc.perform(put("/api/1/subclasses/7/features/20/passives/30/effects/CONDITION/40")
-                        .param("userId", "99")
+                        .requestAttr(AuthContext.CURRENT_USER_ID, 99L)
                         .contentType("application/json")
                         .content("{\"effectType\":\"CONDITION\",\"condition\":\"POISONED\",\"mode\":\"IMMUNE\"}"))
                 .andExpect(status().isOk());

@@ -90,8 +90,8 @@ class CharacterDraftValidatorTest {
 
     @BeforeEach
     void seed() {
-        User dm = entityManager.persist(new User(null, "DM", "dm@draft-validator.invalid", null, null, true, null));
-        User other = entityManager.persist(new User(null, "Out", "out@draft-validator.invalid", null, null, true, null));
+        User dm = entityManager.persist(new User(null, "DM", "dm@draft-validator.invalid", null, null, true, null, null));
+        User other = entityManager.persist(new User(null, "Out", "out@draft-validator.invalid", null, null, true, null, null));
         campaignA = entityManager.persist(new Campaign("Draft A", "code-draft-a",
                 new ArrayList<>(List.of(dm)), dm, Collections.emptyList(),
                 new SettingsEntity(null, "Draft A", false)));

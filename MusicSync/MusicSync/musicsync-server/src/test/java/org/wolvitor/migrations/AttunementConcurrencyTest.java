@@ -63,7 +63,7 @@ class AttunementConcurrencyTest extends PostgresMigrationTestBase {
 
     @Test
     void onlyOneOfTwoParallelRequestsGetsTheLastSlot() throws Exception {
-        User owner = userRepository.save(new User(null, "Owner", "owner-attune@example.invalid", null, null, true, null));
+        User owner = userRepository.save(new User(null, "Owner", "owner-attune@example.invalid", null, null, true, null, null));
         cleanup.add(() -> userRepository.delete(owner));
         Campaign campaign = campaignRepository.save(new Campaign("Attunement Race", "code-attune",
                 List.of(owner), owner, Collections.emptyList(), new SettingsEntity(null, "Attunement Race", false)));

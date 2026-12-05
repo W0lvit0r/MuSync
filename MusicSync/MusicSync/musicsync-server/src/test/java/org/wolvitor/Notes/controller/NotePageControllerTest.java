@@ -1,5 +1,6 @@
 package org.wolvitor.Notes.controller;
 
+import org.wolvitor.common.auth.AuthContext;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -53,7 +54,7 @@ class NotePageControllerTest {
         NotePageDTO root = new NotePageDTO(1L, 5L, "Root", "content", null, 0, NoteVisibility.PRIVATE, List.of());
         doReturn(ResponseEntity.ok(List.of(root))).when(notePageService).getTree(eq(1L), eq(5L), eq("personal"));
 
-        mockMvc.perform(get("/api/1/notes").param("userId", "5").param("scope", "personal"))
+        mockMvc.perform(get("/api/1/notes").requestAttr(AuthContext.CURRENT_USER_ID, 5L).param("scope", "personal"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value(1))
                 .andExpect(jsonPath("$[0].title").value("Root"));
@@ -63,7 +64,7 @@ class NotePageControllerTest {
     void getTreeMissingScopeIsBadRequest() throws Exception {
         when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
 
-        mockMvc.perform(get("/api/1/notes").param("userId", "5"))
+        mockMvc.perform(get("/api/1/notes").requestAttr(AuthContext.CURRENT_USER_ID, 5L))
                 .andExpect(status().isBadRequest());
     }
 
@@ -76,7 +77,7 @@ class NotePageControllerTest {
                 .when(notePageService).createPage(eq(1L), eq(5L), any(CreateNotePageRequestDTO.class));
 
         mockMvc.perform(post("/api/1/notes")
-                        .param("userId", "5")
+                        .requestAttr(AuthContext.CURRENT_USER_ID, 5L)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated())
@@ -91,7 +92,7 @@ class NotePageControllerTest {
                 .when(notePageService).createPage(eq(1L), eq(5L), any(CreateNotePageRequestDTO.class));
 
         mockMvc.perform(post("/api/1/notes")
-                        .param("userId", "5")
+                        .requestAttr(AuthContext.CURRENT_USER_ID, 5L)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(new CreateNotePageRequestDTO(null, null))))
                 .andExpect(status().isBadRequest());
@@ -106,7 +107,7 @@ class NotePageControllerTest {
                 .when(notePageService).updatePage(eq(1L), eq(5L), eq(2L), any(UpdateNotePageRequestDTO.class));
 
         mockMvc.perform(put("/api/1/notes/2")
-                        .param("userId", "5")
+                        .requestAttr(AuthContext.CURRENT_USER_ID, 5L)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
@@ -120,7 +121,7 @@ class NotePageControllerTest {
                 .when(notePageService).updatePage(eq(1L), eq(6L), eq(2L), any(UpdateNotePageRequestDTO.class));
 
         mockMvc.perform(put("/api/1/notes/2")
-                        .param("userId", "6")
+                        .requestAttr(AuthContext.CURRENT_USER_ID, 6L)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(new UpdateNotePageRequestDTO("x", null))))
                 .andExpect(status().isForbidden());
@@ -135,7 +136,7 @@ class NotePageControllerTest {
                 .when(notePageService).movePage(eq(1L), eq(5L), eq(2L), any(MoveNotePageRequestDTO.class));
 
         mockMvc.perform(put("/api/1/notes/2/move")
-                        .param("userId", "5")
+                        .requestAttr(AuthContext.CURRENT_USER_ID, 5L)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
@@ -149,7 +150,7 @@ class NotePageControllerTest {
                 .when(notePageService).movePage(eq(1L), eq(5L), eq(2L), any(MoveNotePageRequestDTO.class));
 
         mockMvc.perform(put("/api/1/notes/2/move")
-                        .param("userId", "5")
+                        .requestAttr(AuthContext.CURRENT_USER_ID, 5L)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(new MoveNotePageRequestDTO(9L, 0))))
                 .andExpect(status().isConflict());
@@ -164,7 +165,7 @@ class NotePageControllerTest {
                 .when(notePageService).setVisibility(eq(1L), eq(5L), eq(2L), any(SetNoteVisibilityRequestDTO.class));
 
         mockMvc.perform(put("/api/1/notes/2/visibility")
-                        .param("userId", "5")
+                        .requestAttr(AuthContext.CURRENT_USER_ID, 5L)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
@@ -176,7 +177,7 @@ class NotePageControllerTest {
         when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
         doReturn(ResponseEntity.noContent().build()).when(notePageService).deletePage(eq(1L), eq(5L), eq(2L));
 
-        mockMvc.perform(delete("/api/1/notes/2").param("userId", "5"))
+        mockMvc.perform(delete("/api/1/notes/2").requestAttr(AuthContext.CURRENT_USER_ID, 5L))
                 .andExpect(status().isNoContent());
     }
 
@@ -186,7 +187,7 @@ class NotePageControllerTest {
         doReturn(ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("message", "nope")))
                 .when(notePageService).deletePage(eq(1L), eq(6L), eq(2L));
 
-        mockMvc.perform(delete("/api/1/notes/2").param("userId", "6"))
+        mockMvc.perform(delete("/api/1/notes/2").requestAttr(AuthContext.CURRENT_USER_ID, 6L))
                 .andExpect(status().isForbidden());
     }
 
@@ -199,7 +200,7 @@ class NotePageControllerTest {
 
         MockMultipartFile file = new MockMultipartFile("file", "screenshot.png", "image/png", "fake-bytes".getBytes());
 
-        mockMvc.perform(multipart("/api/1/notes/2/images").file(file).param("userId", "5"))
+        mockMvc.perform(multipart("/api/1/notes/2/images").file(file).requestAttr(AuthContext.CURRENT_USER_ID, 5L))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.url").value("https://cdn.test/notes-images/abc.png"));
     }
@@ -212,7 +213,7 @@ class NotePageControllerTest {
 
         MockMultipartFile file = new MockMultipartFile("file", "big.png", "image/png", "fake-bytes".getBytes());
 
-        mockMvc.perform(multipart("/api/1/notes/2/images").file(file).param("userId", "5"))
+        mockMvc.perform(multipart("/api/1/notes/2/images").file(file).requestAttr(AuthContext.CURRENT_USER_ID, 5L))
                 .andExpect(status().isBadRequest());
     }
 }

@@ -55,7 +55,7 @@ class CharacterAttunementTest {
     private CharacterInventoryService service;
 
     private void givenCampaignAndLockedCharacter() {
-        User dm = new User(DM_ID, "DM", "dm@example.invalid", null, null, true, null);
+        User dm = new User(DM_ID, "DM", "dm@example.invalid", null, null, true, null, null);
         when(campaignRepository.findById(CAMPAIGN_ID)).thenReturn(Optional.of(
                 new Campaign(CAMPAIGN_ID, "Test Campaign", "code", List.of(dm), dm, List.of(), null)));
         Character character = new Character();
@@ -179,7 +179,7 @@ class CharacterAttunementTest {
         assertThat(service.setAttunement(2L, OWNER_ID, CHARACTER_ID, 30L, new AttunementRequestDTO(true)).getStatusCode())
                 .isEqualTo(HttpStatus.NOT_FOUND);
 
-        User dm = new User(DM_ID, "DM", "dm@example.invalid", null, null, true, null);
+        User dm = new User(DM_ID, "DM", "dm@example.invalid", null, null, true, null, null);
         when(campaignRepository.findById(CAMPAIGN_ID)).thenReturn(Optional.of(
                 new Campaign(CAMPAIGN_ID, "Test Campaign", "code", List.of(dm), dm, List.of(), null)));
         when(characterRepository.findByIdForUpdate(404L)).thenReturn(Optional.empty());

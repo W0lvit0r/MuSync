@@ -102,7 +102,7 @@ class ClassManagementServiceIntegrationTest {
 
     @Test
     void removeActionOnAContainerWithRealChildrenDoesNotThrowOnFlush() {
-        User dm = userRepository.save(new User(null, "DM", "dm@example.invalid", null, null, true, null));
+        User dm = userRepository.save(new User(null, "DM", "dm@example.invalid", null, null, true, null, null));
         SettingsEntity settings = settingsRepository.save(new SettingsEntity(null, "Test Campaign", false));
         Campaign campaign = campaignRepository.save(new Campaign(
                 "Test Campaign", "code-1", Collections.singletonList(dm), dm, Collections.emptyList(), settings));
@@ -142,7 +142,7 @@ class ClassManagementServiceIntegrationTest {
     // feature's actions and passives must go with it on a real flush.
     @Test
     void removeFeatureWithAnActionAndAPassiveDeletesTheWholeSubtreeOnFlush() {
-        User dm = userRepository.save(new User(null, "DM", "dm@example.invalid", null, null, true, null));
+        User dm = userRepository.save(new User(null, "DM", "dm@example.invalid", null, null, true, null, null));
         Campaign campaign = campaignWithDm(dm, "code-2");
         CharacterClass clazz = characterClassRepository.save(new CharacterClass(null, campaign.getId(), "Fighter", new ArrayList<>()));
         Feature feature = new Feature(null, clazz, 1, "Second Wind", 1, RegainAt.SHORT_REST, new ArrayList<>(), new ArrayList<>());
@@ -172,7 +172,7 @@ class ClassManagementServiceIntegrationTest {
     // option row goes, its CHOICE and the CHOICE's step table stay.
     @Test
     void removingAnOptionDeletesOnlyTheOptionOnFlush() {
-        User dm = userRepository.save(new User(null, "DM", "dm@example.invalid", null, null, true, null));
+        User dm = userRepository.save(new User(null, "DM", "dm@example.invalid", null, null, true, null, null));
         Campaign campaign = campaignWithDm(dm, "code-3");
         CharacterClass clazz = characterClassRepository.save(new CharacterClass(null, campaign.getId(), "Fighter", new ArrayList<>()));
         FeatureRequestDTO choiceRequest = new FeatureRequestDTO(1, "Pick a fighting style.", null, null);

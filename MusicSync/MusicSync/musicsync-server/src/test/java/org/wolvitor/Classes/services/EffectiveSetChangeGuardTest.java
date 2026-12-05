@@ -61,7 +61,7 @@ class EffectiveSetChangeGuardTest {
     // level-2 feature).
     @BeforeEach
     void seed() {
-        dm = entityManager.persist(new User(null, "DM", "dm@shrink-guard.invalid", null, null, true, null));
+        dm = entityManager.persist(new User(null, "DM", "dm@shrink-guard.invalid", null, null, true, null, null));
         campaign = entityManager.persist(new Campaign("Shrink Guard Campaign", "code-sg-1",
                 new ArrayList<>(List.of(dm)), dm, Collections.emptyList(),
                 new SettingsEntity(null, "Shrink Guard Campaign", false)));

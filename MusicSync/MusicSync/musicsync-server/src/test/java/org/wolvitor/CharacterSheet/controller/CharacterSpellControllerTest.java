@@ -1,5 +1,6 @@
 package org.wolvitor.CharacterSheet.controller;
 
+import org.wolvitor.common.auth.AuthContext;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -40,7 +41,7 @@ class CharacterSpellControllerTest {
         doReturn(ResponseEntity.ok(List.of(new CharacterSpellDTO(10L, 2L, "Fire Bolt", true, true))))
                 .when(characterSpellService).listCharacterSpells(eq(1L), eq(1L), eq(99L));
 
-        mockMvc.perform(get("/api/1/characters/1/spells").param("userId", "99"))
+        mockMvc.perform(get("/api/1/characters/1/spells").requestAttr(AuthContext.CURRENT_USER_ID, 99L))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].spellName").value("Fire Bolt"));
     }
@@ -52,7 +53,7 @@ class CharacterSpellControllerTest {
                 .when(characterSpellService).addCharacterSpell(eq(1L), eq(1L), eq(99L), any());
 
         mockMvc.perform(post("/api/1/characters/1/spells")
-                        .param("userId", "99")
+                        .requestAttr(AuthContext.CURRENT_USER_ID, 99L)
                         .contentType("application/json")
                         .content("{\"spellId\":2,\"known\":true,\"prepared\":true}"))
                 .andExpect(status().isCreated());
@@ -65,7 +66,7 @@ class CharacterSpellControllerTest {
                 .when(characterSpellService).updateCharacterSpell(eq(1L), eq(1L), eq(2L), eq(99L), any());
 
         mockMvc.perform(patch("/api/1/characters/1/spells/2")
-                        .param("userId", "99")
+                        .requestAttr(AuthContext.CURRENT_USER_ID, 99L)
                         .contentType("application/json")
                         .content("{\"prepared\":false}"))
                 .andExpect(status().isOk())
@@ -79,7 +80,7 @@ class CharacterSpellControllerTest {
                 .when(characterSpellService).prepareCharacterSpell(eq(1L), eq(1L), eq(2L), eq(99L), eq(30L));
 
         mockMvc.perform(put("/api/1/characters/1/spells/2")
-                        .param("userId", "99")
+                        .requestAttr(AuthContext.CURRENT_USER_ID, 99L)
                         .contentType("application/json")
                         .content("{\"classId\":30}"))
                 .andExpect(status().isCreated())
@@ -94,7 +95,7 @@ class CharacterSpellControllerTest {
         doReturn(ResponseEntity.ok().build())
                 .when(characterSpellService).removeCharacterSpell(eq(1L), eq(1L), eq(2L), eq(99L), isNull());
 
-        mockMvc.perform(delete("/api/1/characters/1/spells/2").param("userId", "99"))
+        mockMvc.perform(delete("/api/1/characters/1/spells/2").requestAttr(AuthContext.CURRENT_USER_ID, 99L))
                 .andExpect(status().isOk());
     }
 
@@ -105,7 +106,7 @@ class CharacterSpellControllerTest {
                 .when(characterSpellService).removeCharacterSpell(eq(1L), eq(1L), eq(2L), eq(99L), eq(30L));
 
         mockMvc.perform(delete("/api/1/characters/1/spells/2")
-                        .param("userId", "99")
+                        .requestAttr(AuthContext.CURRENT_USER_ID, 99L)
                         .param("classId", "30"))
                 .andExpect(status().isOk());
 

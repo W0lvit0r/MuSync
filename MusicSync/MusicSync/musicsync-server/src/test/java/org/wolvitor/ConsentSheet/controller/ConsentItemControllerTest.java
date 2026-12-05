@@ -1,5 +1,6 @@
 package org.wolvitor.ConsentSheet.controller;
 
+import org.wolvitor.common.auth.AuthContext;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -46,7 +47,7 @@ class ConsentItemControllerTest {
         doReturn(ResponseEntity.ok(List.of(new ConsentItemDTO(10L, "Blood", "desc", 1))))
                 .when(consentItemService).listItems(eq(1L), eq(9L));
 
-        mockMvc.perform(get("/api/1/consent-items").param("userId", "9"))
+        mockMvc.perform(get("/api/1/consent-items").requestAttr(AuthContext.CURRENT_USER_ID, 9L))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value(10))
                 .andExpect(jsonPath("$[0].name").value("Blood"));
@@ -59,7 +60,7 @@ class ConsentItemControllerTest {
                 .body(Map.of("message", "only the campaign's DM can edit the consent sheet")))
                 .when(consentItemService).listItems(eq(1L), eq(5L));
 
-        mockMvc.perform(get("/api/1/consent-items").param("userId", "5"))
+        mockMvc.perform(get("/api/1/consent-items").requestAttr(AuthContext.CURRENT_USER_ID, 5L))
                 .andExpect(status().isForbidden());
     }
 
@@ -70,7 +71,7 @@ class ConsentItemControllerTest {
                 .when(consentItemService).createItem(eq(1L), eq(9L), any(ConsentItemRequestDTO.class));
 
         mockMvc.perform(post("/api/1/consent-items")
-                        .param("userId", "9")
+                        .requestAttr(AuthContext.CURRENT_USER_ID, 9L)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(new ConsentItemRequestDTO("Clowns", null))))
                 .andExpect(status().isCreated())
@@ -86,7 +87,7 @@ class ConsentItemControllerTest {
                 .when(consentItemService).createItem(eq(1L), eq(9L), any(ConsentItemRequestDTO.class));
 
         mockMvc.perform(post("/api/1/consent-items")
-                        .param("userId", "9")
+                        .requestAttr(AuthContext.CURRENT_USER_ID, 9L)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(new ConsentItemRequestDTO("Blood", null))))
                 .andExpect(status().isConflict())
@@ -100,7 +101,7 @@ class ConsentItemControllerTest {
                 .when(consentItemService).renameItem(eq(1L), eq(9L), eq(10L), any(ConsentItemRequestDTO.class));
 
         mockMvc.perform(patch("/api/1/consent-items/10")
-                        .param("userId", "9")
+                        .requestAttr(AuthContext.CURRENT_USER_ID, 9L)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(new ConsentItemRequestDTO("Gore", null))))
                 .andExpect(status().isOk())
@@ -113,7 +114,7 @@ class ConsentItemControllerTest {
         doReturn(ResponseEntity.noContent().build())
                 .when(consentItemService).deleteItem(eq(1L), eq(9L), eq(10L));
 
-        mockMvc.perform(delete("/api/1/consent-items/10").param("userId", "9"))
+        mockMvc.perform(delete("/api/1/consent-items/10").requestAttr(AuthContext.CURRENT_USER_ID, 9L))
                 .andExpect(status().isNoContent());
     }
 }

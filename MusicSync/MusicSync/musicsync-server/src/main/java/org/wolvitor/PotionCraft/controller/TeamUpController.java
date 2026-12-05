@@ -1,5 +1,6 @@
 package org.wolvitor.PotionCraft.controller;
 
+import org.wolvitor.common.auth.CurrentUser;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -17,7 +18,7 @@ public class TeamUpController {
     @PostMapping("/{campaignId}/teamup")
     public ResponseEntity<?> initiate(
             @PathVariable("campaignId") Long campaignId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody InitiateTeamUpRequestDTO request) {
         return teamUpService.initiate(campaignId, userId, request);
     }
@@ -26,7 +27,7 @@ public class TeamUpController {
     public ResponseEntity<?> roll(
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("sessionId") Long sessionId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody TeamUpRollRequestDTO request) {
         return teamUpService.roll(campaignId, sessionId, userId, request);
     }
@@ -35,7 +36,7 @@ public class TeamUpController {
     public ResponseEntity<?> abort(
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("sessionId") Long sessionId,
-            @RequestParam("userId") Long userId) {
+            @CurrentUser Long userId) {
         return teamUpService.abort(campaignId, sessionId, userId);
     }
 }

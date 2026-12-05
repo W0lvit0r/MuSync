@@ -56,14 +56,14 @@ class SpeciesServiceTest {
     @BeforeEach
     void seedCampaigns() {
         dm = entityManager.persist(new User(null, "DM", "dm@subclass-service.invalid",
-                null, null, true, null));
+                null, null, true, null, null));
         Campaign seeded = entityManager.persist(new Campaign("Subclass Service Campaign", "code-ss-1",
                 new ArrayList<>(List.of(dm)), dm, Collections.emptyList(),
                 new SettingsEntity(null, "Subclass Service Campaign", false)));
         campaign = seeded;
 
         User otherDm = entityManager.persist(new User(null, "Other DM", "other-dm@subclass-service.invalid",
-                null, null, true, null));
+                null, null, true, null, null));
         otherCampaign = entityManager.persist(new Campaign("Other Campaign", "code-ss-2",
                 new ArrayList<>(List.of(otherDm)), otherDm, Collections.emptyList(),
                 new SettingsEntity(null, "Other Campaign", false)));

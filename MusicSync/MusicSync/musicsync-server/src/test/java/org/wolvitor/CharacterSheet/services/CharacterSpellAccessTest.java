@@ -375,7 +375,7 @@ class CharacterSpellAccessTest {
     }
 
     private static User user(long id, String name) {
-        return new User(id, name, name + "@example.invalid", null, null, true, null);
+        return new User(id, name, name + "@example.invalid", null, null, true, null, null);
     }
 
     private static Class classEntry() {

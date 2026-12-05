@@ -89,8 +89,8 @@ class CatalogServiceTest {
 
     // The co-owner is a member but not the DM: only the owner may write.
     private void givenCampaign() {
-        User dm = new User(DM_ID, "DM", "dm@example.invalid", null, null, true, null);
-        User coOwner = new User(CO_OWNER_ID, "Co", "co@example.invalid", null, null, true, null);
+        User dm = new User(DM_ID, "DM", "dm@example.invalid", null, null, true, null, null);
+        User coOwner = new User(CO_OWNER_ID, "Co", "co@example.invalid", null, null, true, null, null);
         when(campaignRepository.findById(CAMPAIGN_ID)).thenReturn(Optional.of(
                 new Campaign(CAMPAIGN_ID, "Test Campaign", "code", List.of(dm, coOwner), dm, List.of(coOwner), null)));
     }

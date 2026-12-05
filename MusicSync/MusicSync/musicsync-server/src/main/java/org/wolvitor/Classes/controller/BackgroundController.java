@@ -1,5 +1,6 @@
 package org.wolvitor.Classes.controller;
 
+import org.wolvitor.common.auth.CurrentUser;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -9,7 +10,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.wolvitor.Classes.services.BackgroundService;
 import org.wolvitor.dtos.Backgrounds.BackgroundRequestDTO;
@@ -28,20 +28,20 @@ public class BackgroundController {
 
     @GetMapping("/{campaignId}/backgrounds")
     public ResponseEntity<?> listBackgrounds(@PathVariable("campaignId") Long campaignId,
-                                             @RequestParam("userId") Long userId) {
+                                             @CurrentUser Long userId) {
         return backgroundService.listBackgrounds(campaignId, userId);
     }
 
     @GetMapping("/{campaignId}/backgrounds/{backgroundId}")
     public ResponseEntity<?> getBackground(@PathVariable("campaignId") Long campaignId,
                                            @PathVariable("backgroundId") Long backgroundId,
-                                           @RequestParam("userId") Long userId) {
+                                           @CurrentUser Long userId) {
         return backgroundService.getBackground(campaignId, userId, backgroundId);
     }
 
     @PostMapping("/{campaignId}/backgrounds")
     public ResponseEntity<?> createBackground(@PathVariable("campaignId") Long campaignId,
-                                              @RequestParam("userId") Long userId,
+                                              @CurrentUser Long userId,
                                               @RequestBody BackgroundRequestDTO request) {
         return backgroundService.createBackground(campaignId, userId, request);
     }
@@ -50,7 +50,7 @@ public class BackgroundController {
     @PutMapping("/{campaignId}/backgrounds/{backgroundId}")
     public ResponseEntity<?> updateBackground(@PathVariable("campaignId") Long campaignId,
                                               @PathVariable("backgroundId") Long backgroundId,
-                                              @RequestParam("userId") Long userId,
+                                              @CurrentUser Long userId,
                                               @RequestBody BackgroundRequestDTO request) {
         return backgroundService.updateBackground(campaignId, userId, backgroundId, request);
     }
@@ -58,7 +58,7 @@ public class BackgroundController {
     @DeleteMapping("/{campaignId}/backgrounds/{backgroundId}")
     public ResponseEntity<?> deleteBackground(@PathVariable("campaignId") Long campaignId,
                                               @PathVariable("backgroundId") Long backgroundId,
-                                              @RequestParam("userId") Long userId) {
+                                              @CurrentUser Long userId) {
         return backgroundService.deleteBackground(campaignId, userId, backgroundId);
     }
 
@@ -68,7 +68,7 @@ public class BackgroundController {
     public ResponseEntity<?> addFeature(
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("backgroundId") Long backgroundId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody FeatureRequestDTO request) {
         return backgroundService.addFeature(campaignId, userId, backgroundId, request);
     }
@@ -78,7 +78,7 @@ public class BackgroundController {
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("backgroundId") Long backgroundId,
             @PathVariable("featureId") Long featureId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody FeatureRequestDTO request) {
         return backgroundService.editFeature(campaignId, userId, backgroundId, featureId, request);
     }
@@ -88,7 +88,7 @@ public class BackgroundController {
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("backgroundId") Long backgroundId,
             @PathVariable("featureId") Long featureId,
-            @RequestParam("userId") Long userId) {
+            @CurrentUser Long userId) {
         return backgroundService.removeFeature(campaignId, userId, backgroundId, featureId);
     }
 
@@ -97,7 +97,7 @@ public class BackgroundController {
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("backgroundId") Long backgroundId,
             @PathVariable("choiceId") Long choiceId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody OptionRequestDTO request) {
         return backgroundService.addOption(campaignId, userId, backgroundId, choiceId, request);
     }
@@ -107,7 +107,7 @@ public class BackgroundController {
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("backgroundId") Long backgroundId,
             @PathVariable("featureId") Long featureId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody ActionRequestDTO request) {
         return backgroundService.addAction(campaignId, userId, backgroundId, featureId, request);
     }
@@ -118,7 +118,7 @@ public class BackgroundController {
             @PathVariable("backgroundId") Long backgroundId,
             @PathVariable("featureId") Long featureId,
             @PathVariable("actionId") Long actionId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody ActionRequestDTO request) {
         return backgroundService.editAction(campaignId, userId, backgroundId, featureId, actionId, request);
     }
@@ -129,7 +129,7 @@ public class BackgroundController {
             @PathVariable("backgroundId") Long backgroundId,
             @PathVariable("featureId") Long featureId,
             @PathVariable("actionId") Long actionId,
-            @RequestParam("userId") Long userId) {
+            @CurrentUser Long userId) {
         return backgroundService.removeAction(campaignId, userId, backgroundId, featureId, actionId);
     }
 
@@ -138,7 +138,7 @@ public class BackgroundController {
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("backgroundId") Long backgroundId,
             @PathVariable("featureId") Long featureId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody PassiveRequestDTO request) {
         return backgroundService.addPassive(campaignId, userId, backgroundId, featureId, request);
     }
@@ -149,7 +149,7 @@ public class BackgroundController {
             @PathVariable("backgroundId") Long backgroundId,
             @PathVariable("featureId") Long featureId,
             @PathVariable("passiveId") Long passiveId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody PassiveRequestDTO request) {
         return backgroundService.editPassive(campaignId, userId, backgroundId, featureId, passiveId, request);
     }
@@ -160,7 +160,7 @@ public class BackgroundController {
             @PathVariable("backgroundId") Long backgroundId,
             @PathVariable("featureId") Long featureId,
             @PathVariable("passiveId") Long passiveId,
-            @RequestParam("userId") Long userId) {
+            @CurrentUser Long userId) {
         return backgroundService.removePassive(campaignId, userId, backgroundId, featureId, passiveId);
     }
 
@@ -170,7 +170,7 @@ public class BackgroundController {
             @PathVariable("backgroundId") Long backgroundId,
             @PathVariable("featureId") Long featureId,
             @PathVariable("passiveId") Long passiveId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody EffectRequestDTO request) {
         return backgroundService.addEffect(campaignId, userId, backgroundId, featureId, passiveId, request);
     }
@@ -183,7 +183,7 @@ public class BackgroundController {
             @PathVariable("passiveId") Long passiveId,
             @PathVariable("effectType") String effectType,
             @PathVariable("effectId") Long effectId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody EffectRequestDTO request) {
         return backgroundService.editEffect(campaignId, userId, backgroundId, featureId, passiveId, effectType,
                 effectId, request);
@@ -197,7 +197,7 @@ public class BackgroundController {
             @PathVariable("passiveId") Long passiveId,
             @PathVariable("effectType") String effectType,
             @PathVariable("effectId") Long effectId,
-            @RequestParam("userId") Long userId) {
+            @CurrentUser Long userId) {
         return backgroundService.removeEffect(campaignId, userId, backgroundId, featureId, passiveId, effectType,
                 effectId);
     }

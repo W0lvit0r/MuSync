@@ -1,5 +1,6 @@
 package org.wolvitor.CharacterSheet.controller;
 
+import org.wolvitor.common.auth.CurrentUser;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -19,7 +20,7 @@ public class CharacterSpellController {
     public ResponseEntity<?> listCharacterSpells(
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("characterId") Long characterId,
-            @RequestParam("userId") Long userId) {
+            @CurrentUser Long userId) {
         return characterSpellService.listCharacterSpells(campaignId, characterId, userId);
     }
 
@@ -27,7 +28,7 @@ public class CharacterSpellController {
     public ResponseEntity<?> addCharacterSpell(
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("characterId") Long characterId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody CharacterSpellRequestDTO request) {
         return characterSpellService.addCharacterSpell(campaignId, characterId, userId, request);
     }
@@ -37,7 +38,7 @@ public class CharacterSpellController {
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("characterId") Long characterId,
             @PathVariable("spellId") Long spellId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody CharacterSpellUpdateRequestDTO request) {
         return characterSpellService.updateCharacterSpell(campaignId, characterId, spellId, userId, request);
     }
@@ -51,7 +52,7 @@ public class CharacterSpellController {
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("characterId") Long characterId,
             @PathVariable("spellId") Long spellId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody CharacterSpellPrepareRequestDTO request) {
         return characterSpellService.prepareCharacterSpell(
                 campaignId, characterId, spellId, userId, request.getClassId());
@@ -67,7 +68,7 @@ public class CharacterSpellController {
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("characterId") Long characterId,
             @PathVariable("spellId") Long spellId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestParam(value = "classId", required = false) Long classId) {
         return characterSpellService.removeCharacterSpell(campaignId, characterId, spellId, userId, classId);
     }

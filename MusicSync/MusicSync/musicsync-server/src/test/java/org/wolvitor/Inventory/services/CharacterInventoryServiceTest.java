@@ -61,7 +61,7 @@ class CharacterInventoryServiceTest {
     private CharacterInventoryService service;
 
     private static User user(long id, String name) {
-        return new User(id, name, name + "@example.invalid", null, null, true, null);
+        return new User(id, name, name + "@example.invalid", null, null, true, null, null);
     }
 
     private void givenCampaign() {
@@ -149,7 +149,7 @@ class CharacterInventoryServiceTest {
         Character ivy = character(CHARACTER_ID, CAMPAIGN_ID, OWNER_ID, "Ivy");
         when(characterRepository.findByCampaignIdOrderByIdAsc(CAMPAIGN_ID)).thenReturn(List.of(ivy));
         when(userRepository.findAllById(any()))
-                .thenReturn(List.of(new User(OWNER_ID, null, "owner@example.invalid", null, null, true, null)));
+                .thenReturn(List.of(new User(OWNER_ID, null, "owner@example.invalid", null, null, true, null, null)));
 
         ResponseEntity<?> response = service.listInventoryCharacters(CAMPAIGN_ID, DM_ID);
 

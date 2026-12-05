@@ -1,5 +1,6 @@
 package org.wolvitor.Classes.controller;
 
+import org.wolvitor.common.auth.AuthContext;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -44,7 +45,7 @@ class BackgroundControllerTest {
         dto.setGlobal(true);
         doReturn(ResponseEntity.ok(List.of(dto))).when(backgroundService).listBackgrounds(eq(1L), eq(99L));
 
-        mockMvc.perform(get("/api/1/backgrounds").param("userId", "99"))
+        mockMvc.perform(get("/api/1/backgrounds").requestAttr(AuthContext.CURRENT_USER_ID, 99L))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].name").value("Acolyte"))
                 .andExpect(jsonPath("$[0].global").value(true));
@@ -58,7 +59,7 @@ class BackgroundControllerTest {
         doReturn(ResponseEntity.status(HttpStatus.CREATED).build())
                 .when(backgroundService).createBackground(eq(1L), eq(99L), any());
 
-        mockMvc.perform(post("/api/1/backgrounds").param("userId", "99")
+        mockMvc.perform(post("/api/1/backgrounds").requestAttr(AuthContext.CURRENT_USER_ID, 99L)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"Hermit (Nox)\",\"gold\":5,\"equipment\":"
                                 + "[{\"quantity\":2,\"label\":\"Light\",\"itemIds\":[7,8]}]}"))
@@ -78,12 +79,12 @@ class BackgroundControllerTest {
         doReturn(ResponseEntity.ok().build()).when(backgroundService).updateBackground(eq(1L), eq(99L), eq(2L), any());
         doReturn(ResponseEntity.ok().build()).when(backgroundService).deleteBackground(eq(1L), eq(99L), eq(2L));
 
-        mockMvc.perform(get("/api/1/backgrounds/2").param("userId", "99")).andExpect(status().isOk());
-        mockMvc.perform(put("/api/1/backgrounds/2").param("userId", "99")
+        mockMvc.perform(get("/api/1/backgrounds/2").requestAttr(AuthContext.CURRENT_USER_ID, 99L)).andExpect(status().isOk());
+        mockMvc.perform(put("/api/1/backgrounds/2").requestAttr(AuthContext.CURRENT_USER_ID, 99L)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"Hermit (Nox)\",\"gold\":0,\"equipment\":[]}"))
                 .andExpect(status().isOk());
-        mockMvc.perform(delete("/api/1/backgrounds/2").param("userId", "99")).andExpect(status().isOk());
+        mockMvc.perform(delete("/api/1/backgrounds/2").requestAttr(AuthContext.CURRENT_USER_ID, 99L)).andExpect(status().isOk());
 
         verify(backgroundService).getBackground(1L, 99L, 2L);
         verify(backgroundService).updateBackground(eq(1L), eq(99L), eq(2L), argThat((BackgroundRequestDTO r) ->
@@ -109,25 +110,25 @@ class BackgroundControllerTest {
                 .removeEffect(eq(1L), eq(99L), eq(2L), eq(3L), eq(4L), eq("CONDITION"), eq(5L));
 
         String feature = "{\"kind\":\"GRANTED\",\"name\":\"Shelter\",\"description\":\"d\"}";
-        mockMvc.perform(post("/api/1/backgrounds/2/features").param("userId", "99")
+        mockMvc.perform(post("/api/1/backgrounds/2/features").requestAttr(AuthContext.CURRENT_USER_ID, 99L)
                         .contentType(MediaType.APPLICATION_JSON).content(feature))
                 .andExpect(status().isCreated());
-        mockMvc.perform(put("/api/1/backgrounds/2/features/3").param("userId", "99")
+        mockMvc.perform(put("/api/1/backgrounds/2/features/3").requestAttr(AuthContext.CURRENT_USER_ID, 99L)
                         .contentType(MediaType.APPLICATION_JSON).content(feature))
                 .andExpect(status().isOk());
-        mockMvc.perform(delete("/api/1/backgrounds/2/features/3").param("userId", "99"))
+        mockMvc.perform(delete("/api/1/backgrounds/2/features/3").requestAttr(AuthContext.CURRENT_USER_ID, 99L))
                 .andExpect(status().isOk());
-        mockMvc.perform(post("/api/1/backgrounds/2/features/3/options").param("userId", "99")
+        mockMvc.perform(post("/api/1/backgrounds/2/features/3/options").requestAttr(AuthContext.CURRENT_USER_ID, 99L)
                         .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Coin\"}"))
                 .andExpect(status().isCreated());
-        mockMvc.perform(post("/api/1/backgrounds/2/features/3/actions").param("userId", "99")
+        mockMvc.perform(post("/api/1/backgrounds/2/features/3/actions").requestAttr(AuthContext.CURRENT_USER_ID, 99L)
                         .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Pray\"}"))
                 .andExpect(status().isCreated());
-        mockMvc.perform(post("/api/1/backgrounds/2/features/3/passives").param("userId", "99")
+        mockMvc.perform(post("/api/1/backgrounds/2/features/3/passives").requestAttr(AuthContext.CURRENT_USER_ID, 99L)
                         .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Faith\"}"))
                 .andExpect(status().isCreated());
         mockMvc.perform(delete("/api/1/backgrounds/2/features/3/passives/4/effects/CONDITION/5")
-                        .param("userId", "99"))
+                        .requestAttr(AuthContext.CURRENT_USER_ID, 99L))
                 .andExpect(status().isOk());
 
         verify(backgroundService).addFeature(eq(1L), eq(99L), eq(2L), argThat(r -> r.getName().equals("Shelter")));
@@ -138,7 +139,7 @@ class BackgroundControllerTest {
     void thereIsNoNestedSelectionRoute() throws Exception {
         when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
 
-        mockMvc.perform(post("/api/1/backgrounds/2/features/3/selections").param("userId", "99")
+        mockMvc.perform(post("/api/1/backgrounds/2/features/3/selections").requestAttr(AuthContext.CURRENT_USER_ID, 99L)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"kind\":\"CHOICE\",\"name\":\"X\",\"description\":\"d\"}"))
                 .andExpect(status().is4xxClientError());

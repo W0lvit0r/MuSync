@@ -1,5 +1,6 @@
 package org.wolvitor.CharacterSheet.controller;
 
+import org.wolvitor.common.auth.CurrentUser;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -21,14 +22,14 @@ public class CharacterController {
     @GetMapping("/{campaignId}/characters")
     public ResponseEntity<?> getCharacters(
             @PathVariable("campaignId") Long campaignId,
-            @RequestParam("userId") Long userId) {
+            @CurrentUser Long userId) {
         return characterService.getCharacters(campaignId, userId);
     }
 
     @PostMapping("/{campaignId}/characters")
     public ResponseEntity<?> importCharacter(
             @PathVariable("campaignId") Long campaignId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestParam("file") MultipartFile file) {
         return characterService.importCharacter(campaignId, userId, file);
     }

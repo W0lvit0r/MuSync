@@ -1,5 +1,6 @@
 package org.wolvitor.Classes.controller;
 
+import org.wolvitor.common.auth.CurrentUser;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -7,7 +8,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.wolvitor.Classes.services.ClassEntryAssignmentService;
 import org.wolvitor.dtos.Classes.ClassEntryAssignmentRequestDTO;
@@ -26,7 +26,7 @@ public class ClassEntryController {
     @GetMapping("/{campaignId}/class-entries")
     public ResponseEntity<?> list(
             @PathVariable("campaignId") Long campaignId,
-            @RequestParam("userId") Long userId) {
+            @CurrentUser Long userId) {
         return classEntryAssignmentService.list(campaignId, userId);
     }
 
@@ -34,7 +34,7 @@ public class ClassEntryController {
     public ResponseEntity<?> assign(
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("entryId") Long entryId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody ClassEntryAssignmentRequestDTO request) {
         return classEntryAssignmentService.assign(campaignId, userId, entryId, request);
     }
@@ -45,7 +45,7 @@ public class ClassEntryController {
     public ResponseEntity<?> assignSubclass(
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("entryId") Long entryId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody ClassEntrySubclassRequestDTO request) {
         return classEntryAssignmentService.assignSubclass(campaignId, userId, entryId, request);
     }

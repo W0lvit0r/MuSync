@@ -43,7 +43,7 @@ class SongRequestDtoAssemblerTest {
     void mapsARemoteTrackRequestAndResolvesTheRequesterName() {
         Instant requestedAt = Instant.parse("2026-01-01T10:00:00Z");
         SongRequest request = new SongRequest(50L, 1L, 5L, remoteTrack(), requestedAt);
-        when(userRepository.findById(5L)).thenReturn(Optional.of(new User(5L, "Player One", "p1@example.invalid", null, null, true, null)));
+        when(userRepository.findById(5L)).thenReturn(Optional.of(new User(5L, "Player One", "p1@example.invalid", null, null, true, null, null)));
 
         SongRequestDTO dto = assembler.toDto(request);
 
@@ -66,7 +66,7 @@ class SongRequestDtoAssemblerTest {
         localTrack.setFileName("local-song.ogg");
         localTrack.setArtist("Local Artist");
         SongRequest request = new SongRequest(51L, 1L, 5L, localTrack, Instant.now());
-        when(userRepository.findById(5L)).thenReturn(Optional.of(new User(5L, "Player One", "p1@example.invalid", null, null, true, null)));
+        when(userRepository.findById(5L)).thenReturn(Optional.of(new User(5L, "Player One", "p1@example.invalid", null, null, true, null, null)));
 
         SongRequestDTO dto = assembler.toDto(request);
 

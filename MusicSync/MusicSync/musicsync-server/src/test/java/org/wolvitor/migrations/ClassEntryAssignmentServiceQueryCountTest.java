@@ -113,7 +113,7 @@ class ClassEntryAssignmentServiceQueryCountTest extends PostgresMigrationTestBas
 
     private Fixture seed(String name, int entryCount) {
         User dm = entityManager.persist(new User(null, "DM " + name, "dm-" + name + "@query-count.invalid",
-                null, null, true, null));
+                null, null, true, null, null));
         Campaign campaign = entityManager.persist(new Campaign("Class Entries " + name, "code-ce-" + name,
                 new ArrayList<>(List.of(dm)), dm, Collections.emptyList(),
                 new SettingsEntity(null, "Class Entries " + name, false)));

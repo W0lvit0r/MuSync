@@ -1,5 +1,6 @@
 package org.wolvitor.Inventory.controller;
 
+import org.wolvitor.common.auth.CurrentUser;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -8,7 +9,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.wolvitor.Inventory.services.CharacterInventoryService;
 import org.wolvitor.dtos.Inventory.AddInventoryItemRequestDTO;
@@ -27,7 +27,7 @@ public class CharacterInventoryController {
     @GetMapping("/{campaignId}/inventory/characters")
     public ResponseEntity<?> listInventoryCharacters(
             @PathVariable("campaignId") Long campaignId,
-            @RequestParam("userId") Long userId) {
+            @CurrentUser Long userId) {
         return characterInventoryService.listInventoryCharacters(campaignId, userId);
     }
 
@@ -35,7 +35,7 @@ public class CharacterInventoryController {
     public ResponseEntity<?> getCharacterInventory(
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("characterId") Long characterId,
-            @RequestParam("userId") Long userId) {
+            @CurrentUser Long userId) {
         return characterInventoryService.getCharacterInventory(campaignId, userId, characterId);
     }
 
@@ -43,7 +43,7 @@ public class CharacterInventoryController {
     public ResponseEntity<?> addItem(
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("characterId") Long characterId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody AddInventoryItemRequestDTO request) {
         return characterInventoryService.addItem(campaignId, userId, characterId, request);
     }
@@ -53,7 +53,7 @@ public class CharacterInventoryController {
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("characterId") Long characterId,
             @PathVariable("entryId") Long entryId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody InventoryQuantityRequestDTO request) {
         return characterInventoryService.removeItem(campaignId, userId, characterId, entryId, request);
     }
@@ -63,7 +63,7 @@ public class CharacterInventoryController {
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("characterId") Long characterId,
             @PathVariable("entryId") Long entryId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody InventoryQuantityRequestDTO request) {
         return characterInventoryService.moveToParty(campaignId, userId, characterId, entryId, request);
     }
@@ -73,7 +73,7 @@ public class CharacterInventoryController {
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("characterId") Long characterId,
             @PathVariable("entryId") Long entryId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody AttunementRequestDTO request) {
         return characterInventoryService.setAttunement(campaignId, userId, characterId, entryId, request);
     }
@@ -81,7 +81,7 @@ public class CharacterInventoryController {
     @GetMapping("/{campaignId}/party-inventory")
     public ResponseEntity<?> getPartyInventory(
             @PathVariable("campaignId") Long campaignId,
-            @RequestParam("userId") Long userId) {
+            @CurrentUser Long userId) {
         return characterInventoryService.getPartyInventory(campaignId, userId);
     }
 }

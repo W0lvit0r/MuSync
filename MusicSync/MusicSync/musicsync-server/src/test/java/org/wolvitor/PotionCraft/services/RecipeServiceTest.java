@@ -56,7 +56,7 @@ class RecipeServiceTest {
     private static final Long DM_ID = 1L;
 
     private Campaign campaignWithOwner(long ownerId) {
-        User owner = new User(ownerId, "DM", "dm@example.invalid", null, null, true, null);
+        User owner = new User(ownerId, "DM", "dm@example.invalid", null, null, true, null, null);
         return new Campaign(CAMPAIGN_ID, "Test Campaign", "code", Collections.singletonList(owner), owner, Collections.emptyList(), null);
     }
 

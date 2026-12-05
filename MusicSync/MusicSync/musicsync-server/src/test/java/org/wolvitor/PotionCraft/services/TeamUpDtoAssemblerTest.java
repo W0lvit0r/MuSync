@@ -37,8 +37,8 @@ class TeamUpDtoAssemblerTest {
         TeamUpParticipant p1 = new TeamUpParticipant(1L, 100L, 1L, 5L, 4);
         TeamUpParticipant p2 = new TeamUpParticipant(2L, 100L, 1L, 6L, null);
         when(teamUpParticipantRepository.findByTeamUpSessionId(100L)).thenReturn(List.of(p1, p2));
-        when(userRepository.findById(5L)).thenReturn(Optional.of(new User(5L, "Player One", "p1@example.invalid", null, null, true, null)));
-        when(userRepository.findById(6L)).thenReturn(Optional.of(new User(6L, "Player Two", "p2@example.invalid", null, null, true, null)));
+        when(userRepository.findById(5L)).thenReturn(Optional.of(new User(5L, "Player One", "p1@example.invalid", null, null, true, null, null)));
+        when(userRepository.findById(6L)).thenReturn(Optional.of(new User(6L, "Player Two", "p2@example.invalid", null, null, true, null, null)));
 
         TeamUpSessionDTO dto = assembler.toDto(session);
 

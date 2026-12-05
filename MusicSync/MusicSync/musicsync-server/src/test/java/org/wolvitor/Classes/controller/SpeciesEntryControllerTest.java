@@ -1,5 +1,6 @@
 package org.wolvitor.Classes.controller;
 
+import org.wolvitor.common.auth.AuthContext;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -33,7 +34,7 @@ class SpeciesEntryControllerTest {
         doReturn(ResponseEntity.status(HttpStatus.OK).build())
                 .when(speciesEntryService).assign(eq(1L), eq(99L), eq(3L), any());
 
-        mockMvc.perform(put("/api/1/species-entries/3").param("userId", "99")
+        mockMvc.perform(put("/api/1/species-entries/3").requestAttr(AuthContext.CURRENT_USER_ID, 99L)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"speciesId\":4}"))
                 .andExpect(status().isOk());

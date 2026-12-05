@@ -1,5 +1,7 @@
 package org.wolvitor.common.services;
 
+import org.springframework.transaction.annotation.Transactional;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
@@ -39,13 +41,16 @@ public class InviteTokenService {
         return inviteTokenRepository.save(inviteTokenToSave);
     }
 
+    /**
+     * Consumes an invite code. Must run inside the caller's transaction, so a
+     * sign-up that fails afterwards also gives the code back.
+     */
+    @Transactional
     public boolean useCode(String code) {
-        InviteToken token = getByCode(code);
-        if(token != null) {
-            token.setUsed(true);
-            return true;
+        if (code == null || code.isBlank()) {
+            return false;
         }
-        return false;
+        return inviteTokenRepository.markUsed(code) == 1;
     }
 
     private void createInviteTokens(int amount) {

@@ -1,5 +1,6 @@
 package org.wolvitor.PotionCraft.controller;
 
+import org.wolvitor.common.auth.CurrentUser;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -18,7 +19,7 @@ public class PlayerIngredientController {
     @GetMapping("/{campaignId}/ingredients")
     public ResponseEntity<List<PlayerIngredientDTO>> getIngredientHoldings(
             @PathVariable("campaignId") Long campaignId,
-            @RequestParam("userId") Long userId) {
+            @CurrentUser Long userId) {
         return ResponseEntity.ok().body(playerIngredientService.getIngredientHoldings(campaignId, userId));
     }
 }

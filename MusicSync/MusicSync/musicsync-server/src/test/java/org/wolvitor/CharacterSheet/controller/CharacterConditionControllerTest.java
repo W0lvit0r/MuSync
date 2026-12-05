@@ -1,5 +1,6 @@
 package org.wolvitor.CharacterSheet.controller;
 
+import org.wolvitor.common.auth.AuthContext;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -60,7 +61,7 @@ class CharacterConditionControllerTest {
         doReturn(ResponseEntity.ok(List.of(condition)))
                 .when(characterConditionService).listCharacterConditions(1L, 5L, 7L);
 
-        mockMvc.perform(get("/api/1/characters/7/conditions").param("userId", "5"))
+        mockMvc.perform(get("/api/1/characters/7/conditions").requestAttr(AuthContext.CURRENT_USER_ID, 5L))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0]").exists());
     }
@@ -71,7 +72,7 @@ class CharacterConditionControllerTest {
         doReturn(ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("message", "nope")))
                 .when(characterConditionService).listCharacterConditions(1L, 6L, 7L);
 
-        mockMvc.perform(get("/api/1/characters/7/conditions").param("userId", "6"))
+        mockMvc.perform(get("/api/1/characters/7/conditions").requestAttr(AuthContext.CURRENT_USER_ID, 6L))
                 .andExpect(status().isForbidden());
     }
 
@@ -81,7 +82,7 @@ class CharacterConditionControllerTest {
         doReturn(ResponseEntity.ok(List.of(new CharacterConditionDTO())))
                 .when(characterConditionService).setCondition(1L, 5L, 7L, "PRONE", true);
 
-        mockMvc.perform(put("/api/1/characters/7/conditions/PRONE").param("userId", "5"))
+        mockMvc.perform(put("/api/1/characters/7/conditions/PRONE").requestAttr(AuthContext.CURRENT_USER_ID, 5L))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0]").exists());
     }
@@ -92,7 +93,7 @@ class CharacterConditionControllerTest {
         doReturn(ResponseEntity.ok(List.of(new CharacterConditionDTO())))
                 .when(characterConditionService).setCondition(1L, 5L, 7L, "PRONE", false);
 
-        mockMvc.perform(delete("/api/1/characters/7/conditions/PRONE").param("userId", "5"))
+        mockMvc.perform(delete("/api/1/characters/7/conditions/PRONE").requestAttr(AuthContext.CURRENT_USER_ID, 5L))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0]").exists());
     }

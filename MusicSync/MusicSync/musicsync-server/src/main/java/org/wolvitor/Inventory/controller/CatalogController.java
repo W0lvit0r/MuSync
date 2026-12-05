@@ -1,5 +1,6 @@
 package org.wolvitor.Inventory.controller;
 
+import org.wolvitor.common.auth.CurrentUser;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -29,7 +30,7 @@ public class CatalogController {
     @GetMapping("/{campaignId}/catalog")
     public ResponseEntity<List<CatalogItemDTO>> getCatalog(
             @PathVariable("campaignId") Long campaignId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestParam(value = "category", required = false) ItemCategory category,
             @RequestParam(value = "itemType", required = false) ItemType itemType) {
         return ResponseEntity.ok(catalogService.listCatalog(campaignId, category, itemType));
@@ -39,14 +40,14 @@ public class CatalogController {
     public ResponseEntity<?> getCatalogItem(
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("itemId") Long itemId,
-            @RequestParam("userId") Long userId) {
+            @CurrentUser Long userId) {
         return catalogService.getCatalogItem(campaignId, userId, itemId);
     }
 
     @PostMapping("/{campaignId}/catalog")
     public ResponseEntity<?> createCatalogItem(
             @PathVariable("campaignId") Long campaignId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody CatalogItemRequestDTO request) {
         return catalogService.createCatalogItem(campaignId, userId, request);
     }
@@ -55,7 +56,7 @@ public class CatalogController {
     public ResponseEntity<?> updateCatalogItem(
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("itemId") Long itemId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody CatalogItemRequestDTO request) {
         return catalogService.updateCatalogItem(campaignId, userId, itemId, request);
     }
@@ -64,7 +65,7 @@ public class CatalogController {
     public ResponseEntity<?> deleteCatalogItem(
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("itemId") Long itemId,
-            @RequestParam("userId") Long userId) {
+            @CurrentUser Long userId) {
         return catalogService.deleteCatalogItem(campaignId, userId, itemId);
     }
 }

@@ -1,5 +1,6 @@
 package org.wolvitor.PotionCraft.controller;
 
+import org.wolvitor.common.auth.CurrentUser;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -17,7 +18,7 @@ public class BrewController {
     public ResponseEntity<?> start(
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("recipeId") Long recipeId,
-            @RequestParam("userId") Long userId) {
+            @CurrentUser Long userId) {
         return brewService.start(campaignId, recipeId, userId);
     }
 
@@ -25,7 +26,7 @@ public class BrewController {
     public ResponseEntity<?> roll(
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("sessionId") Long sessionId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody BrewRollRequestDTO request) {
         return brewService.roll(campaignId, sessionId, userId, request);
     }
@@ -34,7 +35,7 @@ public class BrewController {
     public ResponseEntity<?> abort(
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("sessionId") Long sessionId,
-            @RequestParam("userId") Long userId) {
+            @CurrentUser Long userId) {
         return brewService.abort(campaignId, sessionId, userId);
     }
 }

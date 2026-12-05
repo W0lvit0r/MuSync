@@ -58,12 +58,12 @@ class BackgroundServiceTest {
     @BeforeEach
     void seedCampaigns() {
         dm = entityManager.persist(new User(null, "DM", "dm@background-service.invalid",
-                null, null, true, null));
+                null, null, true, null, null));
         campaign = entityManager.persist(new Campaign("Background Service Campaign", "code-bg-1",
                 new ArrayList<>(List.of(dm)), dm, Collections.emptyList(),
                 new SettingsEntity(null, "Background Service Campaign", false)));
         User otherDm = entityManager.persist(new User(null, "Other DM", "other-dm@background-service.invalid",
-                null, null, true, null));
+                null, null, true, null, null));
         otherCampaign = entityManager.persist(new Campaign("Other Background Campaign", "code-bg-2",
                 new ArrayList<>(List.of(otherDm)), otherDm, Collections.emptyList(),
                 new SettingsEntity(null, "Other Background Campaign", false)));

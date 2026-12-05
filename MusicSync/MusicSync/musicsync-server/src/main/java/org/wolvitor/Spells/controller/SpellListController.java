@@ -1,5 +1,6 @@
 package org.wolvitor.Spells.controller;
 
+import org.wolvitor.common.auth.CurrentUser;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -18,7 +19,7 @@ public class SpellListController {
     @GetMapping("/{campaignId}/spelllists")
     public ResponseEntity<?> listSpellLists(
             @PathVariable("campaignId") Long campaignId,
-            @RequestParam("userId") Long userId) {
+            @CurrentUser Long userId) {
         return spellListManagementService.listSpellLists(campaignId, userId);
     }
 
@@ -26,14 +27,14 @@ public class SpellListController {
     public ResponseEntity<?> getSpellList(
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("listId") Long listId,
-            @RequestParam("userId") Long userId) {
+            @CurrentUser Long userId) {
         return spellListManagementService.getSpellList(campaignId, userId, listId);
     }
 
     @PostMapping("/{campaignId}/spelllists")
     public ResponseEntity<?> createSpellList(
             @PathVariable("campaignId") Long campaignId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody SpellListRequestDTO request) {
         return spellListManagementService.createSpellList(campaignId, userId, request);
     }
@@ -42,7 +43,7 @@ public class SpellListController {
     public ResponseEntity<?> renameSpellList(
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("listId") Long listId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody SpellListRequestDTO request) {
         return spellListManagementService.renameSpellList(campaignId, userId, listId, request);
     }
@@ -51,7 +52,7 @@ public class SpellListController {
     public ResponseEntity<?> deleteSpellList(
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("listId") Long listId,
-            @RequestParam("userId") Long userId) {
+            @CurrentUser Long userId) {
         return spellListManagementService.deleteSpellList(campaignId, userId, listId);
     }
 
@@ -59,7 +60,7 @@ public class SpellListController {
     public ResponseEntity<?> setClasses(
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("listId") Long listId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody SpellListClassesRequestDTO request) {
         return spellListManagementService.setClasses(campaignId, userId, listId, request);
     }
@@ -68,7 +69,7 @@ public class SpellListController {
     public ResponseEntity<?> setSpells(
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("listId") Long listId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody SpellListSpellsRequestDTO request) {
         return spellListManagementService.setSpells(campaignId, userId, listId, request);
     }

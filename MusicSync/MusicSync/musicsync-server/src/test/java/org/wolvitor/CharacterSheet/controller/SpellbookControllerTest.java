@@ -1,5 +1,6 @@
 package org.wolvitor.CharacterSheet.controller;
 
+import org.wolvitor.common.auth.AuthContext;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -45,7 +46,7 @@ class SpellbookControllerTest {
         when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
         doReturn(ResponseEntity.ok(spellbook())).when(spellbookService).getSpellbook(1L, 7L, 5L);
 
-        mockMvc.perform(get("/api/1/characters/7/spellbook").param("userId", "5"))
+        mockMvc.perform(get("/api/1/characters/7/spellbook").requestAttr(AuthContext.CURRENT_USER_ID, 5L))
                 .andExpect(status().isOk())
                 // The frontend hides the Spells buttons on this flag alone,
                 // so it has to be serialized as `caster`, not `isCaster`.
@@ -71,7 +72,7 @@ class SpellbookControllerTest {
         doReturn(ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("message", "nope")))
                 .when(spellbookService).getSpellbook(1L, 7L, 6L);
 
-        mockMvc.perform(get("/api/1/characters/7/spellbook").param("userId", "6"))
+        mockMvc.perform(get("/api/1/characters/7/spellbook").requestAttr(AuthContext.CURRENT_USER_ID, 6L))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.message").value("nope"));
     }

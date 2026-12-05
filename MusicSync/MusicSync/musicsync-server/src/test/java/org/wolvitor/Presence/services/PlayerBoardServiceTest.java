@@ -34,7 +34,7 @@ class PlayerBoardServiceTest {
     private PlayerBoardService playerBoardService;
 
     private Campaign campaignWithOwner(long ownerId) {
-        User owner = new User(ownerId, "DM", "dm@example.invalid", null, null, true, null);
+        User owner = new User(ownerId, "DM", "dm@example.invalid", null, null, true, null, null);
         return new Campaign(1L, "Test Campaign", "code", Collections.singletonList(owner), owner, Collections.emptyList(), null);
     }
 
@@ -51,8 +51,8 @@ class PlayerBoardServiceTest {
     void resolvesEachOnlineUserIdToNameAndDmFlag() {
         when(presenceService.onlineUserIds(1L)).thenReturn(List.of(99L, 5L));
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
-        when(userRepository.findById(99L)).thenReturn(Optional.of(new User(99L, "DM", "dm@example.invalid", null, null, true, null)));
-        when(userRepository.findById(5L)).thenReturn(Optional.of(new User(5L, "Player One", "p1@example.invalid", null, null, true, null)));
+        when(userRepository.findById(99L)).thenReturn(Optional.of(new User(99L, "DM", "dm@example.invalid", null, null, true, null, null)));
+        when(userRepository.findById(5L)).thenReturn(Optional.of(new User(5L, "Player One", "p1@example.invalid", null, null, true, null, null)));
 
         List<OnlinePlayerDTO> board = playerBoardService.getOnlinePlayers(1L);
 
@@ -80,7 +80,7 @@ class PlayerBoardServiceTest {
     void unknownCampaignStillReturnsUsersButNoneAreFlaggedAsDm() {
         when(presenceService.onlineUserIds(1L)).thenReturn(List.of(5L));
         when(campaignRepository.findById(1L)).thenReturn(Optional.empty());
-        when(userRepository.findById(5L)).thenReturn(Optional.of(new User(5L, "Player One", "p1@example.invalid", null, null, true, null)));
+        when(userRepository.findById(5L)).thenReturn(Optional.of(new User(5L, "Player One", "p1@example.invalid", null, null, true, null, null)));
 
         List<OnlinePlayerDTO> board = playerBoardService.getOnlinePlayers(1L);
 

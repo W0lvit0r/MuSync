@@ -1,5 +1,6 @@
 package org.wolvitor.PotionCraft.controller;
 
+import org.wolvitor.common.auth.AuthContext;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -49,7 +50,7 @@ class RecipeLearnControllerTest {
         LearnRequestDTO request = new LearnRequestDTO(DieType.D6, 2);
 
         mockMvc.perform(post("/api/potioncraft/5/recipes/10/learn")
-                        .param("userId", "1")
+                        .requestAttr(AuthContext.CURRENT_USER_ID, 1L)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
@@ -69,14 +70,14 @@ class RecipeLearnControllerTest {
         LearnRequestDTO request = new LearnRequestDTO(DieType.D6, 0);
 
         mockMvc.perform(post("/api/potioncraft/5/recipes/10/learn")
-                        .param("userId", "1")
+                        .requestAttr(AuthContext.CURRENT_USER_ID, 1L)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isConflict());
     }
 
     @Test
-    void learnReturns400WhenUserIdMissing() throws Exception {
+    void learnReturns401WhenNoAuthenticatedUser() throws Exception {
         when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
 
         LearnRequestDTO request = new LearnRequestDTO(DieType.D6, 0);
@@ -84,6 +85,6 @@ class RecipeLearnControllerTest {
         mockMvc.perform(post("/api/potioncraft/5/recipes/10/learn")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isUnauthorized());
     }
 }

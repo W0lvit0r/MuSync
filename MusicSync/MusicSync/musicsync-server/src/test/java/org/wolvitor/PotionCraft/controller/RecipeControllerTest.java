@@ -1,5 +1,6 @@
 package org.wolvitor.PotionCraft.controller;
 
+import org.wolvitor.common.auth.AuthContext;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -11,6 +12,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.wolvitor.PotionCraft.services.RecipeService;
 import org.wolvitor.common.JwtInterceptor;
+import org.wolvitor.common.repos.CampaignRepository;
 import org.wolvitor.dtos.PotionCraft.CreateRecipeIngredientRequestDTO;
 import org.wolvitor.dtos.PotionCraft.CreateRecipeRequestDTO;
 import org.wolvitor.dtos.common.CatalogItemDTO;
@@ -25,6 +27,8 @@ import java.util.Map;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -46,6 +50,9 @@ class RecipeControllerTest {
     @MockitoBean
     private JwtInterceptor jwtInterceptor;
 
+    @MockitoBean
+    private CampaignRepository campaignRepository;
+
     @Test
     void getAllRecipesReturnsSeededRecipesWithNestedIngredientsResultItemAndProgress() throws Exception {
         when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
@@ -57,7 +64,7 @@ class RecipeControllerTest {
 
         when(recipeService.getAllRecipes(eq(5L), eq(1L))).thenReturn(List.of(recipe));
 
-        mockMvc.perform(get("/api/potioncraft/5/recipes").param("userId", "1"))
+        mockMvc.perform(get("/api/potioncraft/5/recipes").requestAttr(AuthContext.CURRENT_USER_ID, 1L))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value(10))
                 .andExpect(jsonPath("$[0].name").value("Minor Healing Potion"))
@@ -76,18 +83,18 @@ class RecipeControllerTest {
         when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
         when(recipeService.getAllRecipes(eq(5L), eq(1L))).thenReturn(List.of());
 
-        mockMvc.perform(get("/api/potioncraft/5/recipes").param("userId", "1"))
+        mockMvc.perform(get("/api/potioncraft/5/recipes").requestAttr(AuthContext.CURRENT_USER_ID, 1L))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").isArray())
                 .andExpect(jsonPath("$").isEmpty());
     }
 
     @Test
-    void getAllRecipesReturns400WhenUserIdMissing() throws Exception {
+    void getAllRecipesReturns401WhenNoAuthenticatedUser() throws Exception {
         when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
 
         mockMvc.perform(get("/api/potioncraft/5/recipes"))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -101,7 +108,7 @@ class RecipeControllerTest {
                 .when(recipeService).createRecipe(eq(5L), eq(1L), any(CreateRecipeRequestDTO.class));
 
         mockMvc.perform(post("/api/potioncraft/5/recipes")
-                        .param("userId", "1")
+                        .requestAttr(AuthContext.CURRENT_USER_ID, 1L)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated())
@@ -118,9 +125,36 @@ class RecipeControllerTest {
                 .when(recipeService).createRecipe(eq(5L), eq(7L), any(CreateRecipeRequestDTO.class));
 
         mockMvc.perform(post("/api/potioncraft/5/recipes")
-                        .param("userId", "7")
+                        .requestAttr(AuthContext.CURRENT_USER_ID, 7L)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void aPlayerCannotReadAnotherPlayersRecipeProgress() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        when(campaignRepository.isOwner(5L, 1L)).thenReturn(false);
+
+        mockMvc.perform(get("/api/potioncraft/5/recipes")
+                        .requestAttr(AuthContext.CURRENT_USER_ID, 1L)
+                        .param("userId", "2"))
+                .andExpect(status().isForbidden());
+
+        verify(recipeService, never()).getAllRecipes(any(), any());
+    }
+
+    @Test
+    void theDmCanReadAPlayersRecipeProgress() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        when(campaignRepository.isOwner(5L, 99L)).thenReturn(true);
+        when(recipeService.getAllRecipes(5L, 2L)).thenReturn(List.of());
+
+        mockMvc.perform(get("/api/potioncraft/5/recipes")
+                        .requestAttr(AuthContext.CURRENT_USER_ID, 99L)
+                        .param("userId", "2"))
+                .andExpect(status().isOk());
+
+        verify(recipeService).getAllRecipes(5L, 2L);
     }
 }

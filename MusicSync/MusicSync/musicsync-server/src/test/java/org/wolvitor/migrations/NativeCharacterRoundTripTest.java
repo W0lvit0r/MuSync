@@ -124,7 +124,7 @@ class NativeCharacterRoundTripTest extends PostgresMigrationTestBase {
 
     @Test
     void fighterThreeDerivesFromStoredInputsAfterReload() {
-        User player = entityManager.persist(new User(null, "Player", "player@native-round-trip.invalid", null, null, true, null));
+        User player = entityManager.persist(new User(null, "Player", "player@native-round-trip.invalid", null, null, true, null, null));
         Campaign campaign = entityManager.persist(new Campaign("Native Round Trip", "code-native-rt",
                 new ArrayList<>(List.of(player)), player, Collections.emptyList(),
                 new SettingsEntity(null, "Native Round Trip", false)));
@@ -175,7 +175,7 @@ class NativeCharacterRoundTripTest extends PostgresMigrationTestBase {
 
     @Test
     void updateAddsASecondClassAndTheEditorReturnsTheNewInputs() {
-        User player = entityManager.persist(new User(null, "Player", "player@native-update.invalid", null, null, true, null));
+        User player = entityManager.persist(new User(null, "Player", "player@native-update.invalid", null, null, true, null, null));
         Campaign campaign = entityManager.persist(new Campaign("Native Update", "code-native-up",
                 new ArrayList<>(List.of(player)), player, Collections.emptyList(),
                 new SettingsEntity(null, "Native Update", false)));
@@ -229,7 +229,7 @@ class NativeCharacterRoundTripTest extends PostgresMigrationTestBase {
     // than leave them detached.
     @Test
     void removingAClassDeletesItsSpellRowsOnPostgres() {
-        User player = entityManager.persist(new User(null, "Player", "player@native-spells.invalid", null, null, true, null));
+        User player = entityManager.persist(new User(null, "Player", "player@native-spells.invalid", null, null, true, null, null));
         Campaign campaign = entityManager.persist(new Campaign("Native Spells", "code-native-sp",
                 new ArrayList<>(List.of(player)), player, Collections.emptyList(),
                 new SettingsEntity(null, "Native Spells", false)));
@@ -287,7 +287,7 @@ class NativeCharacterRoundTripTest extends PostgresMigrationTestBase {
     // returned by the editor route.
     @Test
     void picksSurviveAReloadOnPostgres() {
-        User player = entityManager.persist(new User(null, "Player", "player@native-picks.invalid", null, null, true, null));
+        User player = entityManager.persist(new User(null, "Player", "player@native-picks.invalid", null, null, true, null, null));
         Campaign campaign = entityManager.persist(new Campaign("Native Picks", "code-native-pk",
                 new ArrayList<>(List.of(player)), player, Collections.emptyList(),
                 new SettingsEntity(null, "Native Picks", false)));
@@ -371,7 +371,7 @@ class NativeCharacterRoundTripTest extends PostgresMigrationTestBase {
     // Improvement spent on STR twice.
     @Test
     void nativeHillDwarfFighterFourWithAsi() {
-        User player = entityManager.persist(new User(null, "Player", "player@native-asi.invalid", null, null, true, null));
+        User player = entityManager.persist(new User(null, "Player", "player@native-asi.invalid", null, null, true, null, null));
         Campaign campaign = entityManager.persist(new Campaign("Native Asi", "code-native-asi",
                 new ArrayList<>(List.of(player)), player, Collections.emptyList(),
                 new SettingsEntity(null, "Native Asi", false)));
@@ -524,7 +524,7 @@ class NativeCharacterRoundTripTest extends PostgresMigrationTestBase {
     // persistence context; an update without the feat removes its effects.
     @Test
     void variantHumanFighterTakesResilient() {
-        User player = entityManager.persist(new User(null, "Player", "player@native-feat.invalid", null, null, true, null));
+        User player = entityManager.persist(new User(null, "Player", "player@native-feat.invalid", null, null, true, null, null));
         Campaign campaign = entityManager.persist(new Campaign("Native Feat", "code-native-ft",
                 new ArrayList<>(List.of(player)), player, Collections.emptyList(),
                 new SettingsEntity(null, "Native Feat", false)));
@@ -599,7 +599,7 @@ class NativeCharacterRoundTripTest extends PostgresMigrationTestBase {
         List<Runnable> cleanup = new ArrayList<>();
         try {
             User player = tx.execute(s -> entityManager.persist(
-                    new User(null, "Player", "player@native-rollback.invalid", null, null, true, null)));
+                    new User(null, "Player", "player@native-rollback.invalid", null, null, true, null, null)));
             cleanup.add(() -> entityManager.remove(entityManager.find(User.class, player.getId())));
             Campaign campaign = tx.execute(s -> entityManager.persist(new Campaign("Native Rollback",
                     "code-native-rb", new ArrayList<>(List.of(entityManager.find(User.class, player.getId()))),
@@ -703,7 +703,7 @@ class NativeCharacterRoundTripTest extends PostgresMigrationTestBase {
     // Improvement.
     @Test
     void highElfWizardWithMagicInitiate() {
-        User player = entityManager.persist(new User(null, "Player", "player@native-spell-picks.invalid", null, null, true, null));
+        User player = entityManager.persist(new User(null, "Player", "player@native-spell-picks.invalid", null, null, true, null, null));
         Campaign campaign = entityManager.persist(new Campaign("Native Spell Picks", "code-native-spk",
                 new ArrayList<>(List.of(player)), player, Collections.emptyList(),
                 new SettingsEntity(null, "Native Spell Picks", false)));
@@ -911,7 +911,7 @@ class NativeCharacterRoundTripTest extends PostgresMigrationTestBase {
     // spellbook shows every chosen spell as prepared under its class.
     @Test
     void clericWizardChoosesSpells() {
-        User player = entityManager.persist(new User(null, "Player", "player@native-chosen.invalid", null, null, true, null));
+        User player = entityManager.persist(new User(null, "Player", "player@native-chosen.invalid", null, null, true, null, null));
         Campaign campaign = entityManager.persist(new Campaign("Native Chosen", "code-native-ch",
                 new ArrayList<>(List.of(player)), player, Collections.emptyList(),
                 new SettingsEntity(null, "Native Chosen", false)));
@@ -995,7 +995,7 @@ class NativeCharacterRoundTripTest extends PostgresMigrationTestBase {
         List<Runnable> cleanup = new ArrayList<>();
         try {
             User player = tx.execute(s -> entityManager.persist(
-                    new User(null, "Player", "player@native-too-many.invalid", null, null, true, null)));
+                    new User(null, "Player", "player@native-too-many.invalid", null, null, true, null, null)));
             cleanup.add(() -> entityManager.remove(entityManager.find(User.class, player.getId())));
             Campaign campaign = tx.execute(s -> entityManager.persist(new Campaign("Native Too Many",
                     "code-native-tm", new ArrayList<>(List.of(entityManager.find(User.class, player.getId()))),
@@ -1123,7 +1123,7 @@ class NativeCharacterRoundTripTest extends PostgresMigrationTestBase {
     }
 
     private BackgroundWorld backgroundWorld(String key) {
-        User player = entityManager.persist(new User(null, "Player", "player@" + key + ".invalid", null, null, true, null));
+        User player = entityManager.persist(new User(null, "Player", "player@" + key + ".invalid", null, null, true, null, null));
         Campaign campaign = entityManager.persist(new Campaign(key, "code-" + key,
                 new ArrayList<>(List.of(player)), player, Collections.emptyList(), new SettingsEntity(null, key, false)));
         CharacterClass fighter = new CharacterClass(null, null, key + " Fighter", new ArrayList<>());

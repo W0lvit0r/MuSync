@@ -80,7 +80,7 @@ class SubclassBudgetTest extends PostgresMigrationTestBase {
 
     @BeforeEach
     void seedCampaign() {
-        dm = entityManager.persist(new User(null, "DM", "dm@subclass-budget.invalid", null, null, true, null));
+        dm = entityManager.persist(new User(null, "DM", "dm@subclass-budget.invalid", null, null, true, null, null));
         campaign = entityManager.persist(new Campaign("Subclass Budget Campaign", "code-sub-budget",
                 new ArrayList<>(List.of(dm)), dm, Collections.emptyList(),
                 new SettingsEntity(null, "Subclass Budget Campaign", false)));

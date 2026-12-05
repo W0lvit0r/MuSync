@@ -1,5 +1,6 @@
 package org.wolvitor.Classes.controller;
 
+import org.wolvitor.common.auth.AuthContext;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -43,7 +44,7 @@ class FeatControllerTest {
         FeatDTO dto = new FeatDTO(1L, null, true, "Alert", null, false, List.of(), List.of());
         doReturn(ResponseEntity.ok(List.of(dto))).when(featService).listFeats(eq(1L), eq(99L));
 
-        mockMvc.perform(get("/api/1/feats").param("userId", "99"))
+        mockMvc.perform(get("/api/1/feats").requestAttr(AuthContext.CURRENT_USER_ID, 99L))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].name").value("Alert"))
                 .andExpect(jsonPath("$[0].global").value(true))
@@ -58,7 +59,7 @@ class FeatControllerTest {
         doReturn(ResponseEntity.status(HttpStatus.CREATED).build())
                 .when(featService).createFeat(eq(1L), eq(99L), any());
 
-        mockMvc.perform(post("/api/1/feats").param("userId", "99")
+        mockMvc.perform(post("/api/1/feats").requestAttr(AuthContext.CURRENT_USER_ID, 99L)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"Storm Dancer\",\"repeatable\":true,"
                                 + "\"prerequisites\":[{\"type\":\"MIN_LEVEL\",\"value\":4}]}"))
@@ -76,11 +77,11 @@ class FeatControllerTest {
         doReturn(ResponseEntity.ok().build()).when(featService).updateFeat(eq(1L), eq(99L), eq(2L), any());
         doReturn(ResponseEntity.ok().build()).when(featService).deleteFeat(eq(1L), eq(99L), eq(2L));
 
-        mockMvc.perform(put("/api/1/feats/2").param("userId", "99")
+        mockMvc.perform(put("/api/1/feats/2").requestAttr(AuthContext.CURRENT_USER_ID, 99L)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"Storm Dancer\",\"repeatable\":false,\"prerequisites\":[]}"))
                 .andExpect(status().isOk());
-        mockMvc.perform(delete("/api/1/feats/2").param("userId", "99"))
+        mockMvc.perform(delete("/api/1/feats/2").requestAttr(AuthContext.CURRENT_USER_ID, 99L))
                 .andExpect(status().isOk());
 
         verify(featService).updateFeat(eq(1L), eq(99L), eq(2L), argThat((FeatRequestDTO r) ->
@@ -95,7 +96,7 @@ class FeatControllerTest {
         FeatDTO dto = new FeatDTO(2L, 1L, false, "Storm Dancer (Nox)", null, false, List.of(), List.of());
         doReturn(ResponseEntity.ok(dto)).when(featService).getFeat(eq(1L), eq(99L), eq(2L));
 
-        mockMvc.perform(get("/api/1/feats/2").param("userId", "99"))
+        mockMvc.perform(get("/api/1/feats/2").requestAttr(AuthContext.CURRENT_USER_ID, 99L))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Storm Dancer (Nox)"));
 
@@ -108,7 +109,7 @@ class FeatControllerTest {
         doReturn(ResponseEntity.status(HttpStatus.CREATED).build())
                 .when(featService).addSelection(eq(1L), eq(99L), eq(2L), eq(3L), any());
 
-        mockMvc.perform(post("/api/1/feats/2/features/3/selections").param("userId", "99")
+        mockMvc.perform(post("/api/1/feats/2/features/3/selections").requestAttr(AuthContext.CURRENT_USER_ID, 99L)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"kind\":\"CHOICE\",\"name\":\"Cantrips\",\"description\":\"d\","
                                 + "\"selectionType\":\"SPELLS\",\"spellLevel\":0,\"spellClassId\":7,"
@@ -125,7 +126,7 @@ class FeatControllerTest {
         doReturn(ResponseEntity.ok().build()).when(featService)
                 .removeEffect(eq(1L), eq(99L), eq(2L), eq(3L), eq(4L), eq("CONDITION"), eq(5L));
 
-        mockMvc.perform(delete("/api/1/feats/2/features/3/passives/4/effects/CONDITION/5").param("userId", "99"))
+        mockMvc.perform(delete("/api/1/feats/2/features/3/passives/4/effects/CONDITION/5").requestAttr(AuthContext.CURRENT_USER_ID, 99L))
                 .andExpect(status().isOk());
 
         verify(featService).removeEffect(1L, 99L, 2L, 3L, 4L, "CONDITION", 5L);

@@ -1,5 +1,6 @@
 package org.wolvitor.Spells.controller;
 
+import org.wolvitor.common.auth.CurrentUser;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -25,7 +26,7 @@ public class SpellController {
     @GetMapping("/{campaignId}/spells")
     public ResponseEntity<?> searchSpells(
             @PathVariable("campaignId") Long campaignId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestParam(value = "name", required = false) String name,
             @RequestParam(value = "level", required = false) Integer level,
             @RequestParam(value = "school", required = false) SpellSchool school,
@@ -37,14 +38,14 @@ public class SpellController {
     @GetMapping("/{campaignId}/spells/summary")
     public ResponseEntity<?> getSpellSummaries(
             @PathVariable("campaignId") Long campaignId,
-            @RequestParam("userId") Long userId) {
+            @CurrentUser Long userId) {
         return spellManagementService.getSpellSummaries(campaignId, userId);
     }
 
     @PostMapping("/{campaignId}/spells")
     public ResponseEntity<?> createSpell(
             @PathVariable("campaignId") Long campaignId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody SpellRequestDTO request) {
         return spellManagementService.createSpell(campaignId, userId, request);
     }
@@ -53,7 +54,7 @@ public class SpellController {
     public ResponseEntity<?> updateSpell(
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("spellId") Long spellId,
-            @RequestParam("userId") Long userId,
+            @CurrentUser Long userId,
             @RequestBody SpellRequestDTO request) {
         return spellManagementService.updateSpell(campaignId, userId, spellId, request);
     }
@@ -62,7 +63,7 @@ public class SpellController {
     public ResponseEntity<?> deleteSpell(
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("spellId") Long spellId,
-            @RequestParam("userId") Long userId) {
+            @CurrentUser Long userId) {
         return spellManagementService.deleteSpell(campaignId, userId, spellId);
     }
 }

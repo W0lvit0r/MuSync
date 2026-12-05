@@ -54,7 +54,7 @@ class CatalogServiceTransactionTest {
 
     @Test
     void aRejectedUpdateLeavesTheItemUnchanged() {
-        User dm = userRepository.save(new User(null, "DM", "dm@example.invalid", null, null, true, null));
+        User dm = userRepository.save(new User(null, "DM", "dm@example.invalid", null, null, true, null, null));
         // Built inline rather than pre-saved: with the test's own transaction
         // suppressed (NOT_SUPPORTED, below), a prior settingsRepository.save
         // would commit and detach before this save runs, and Campaign's
@@ -81,7 +81,7 @@ class CatalogServiceTransactionTest {
 
     @Test
     void aValidUpdateIsStored() {
-        User dm = userRepository.save(new User(null, "DM", "dm2@example.invalid", null, null, true, null));
+        User dm = userRepository.save(new User(null, "DM", "dm2@example.invalid", null, null, true, null, null));
         Campaign campaign = campaignRepository.save(new Campaign(
                 "Test Campaign 2", "code-tx-2", Collections.singletonList(dm), dm, Collections.emptyList(),
                 new SettingsEntity(null, "Test Campaign 2", false)));
