@@ -8,6 +8,10 @@ MuSync entstand aus einem Problem an meinem eigenen Spieltisch: Als Spielleiter 
 
 > Screenshots: *folgen* <!-- docs/screenshots/… -->
 
+## Status
+
+MuSync läuft als **geschlossene Beta** mit meinen eigenen Pen-&-Paper-Gruppen. Neue Accounts lassen sich nur mit einem Einladungscode anlegen, eine öffentliche Registrierung gibt es nicht. Wer es ausprobieren möchte, kann es lokal starten (siehe [Lokal starten](#lokal-starten)).
+
 ## Funktionen
 
 | Bereich | Was es kann |

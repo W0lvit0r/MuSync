@@ -8,6 +8,10 @@ MuSync started with a single problem from my own table: as the DM, I wanted to s
 
 > Screenshots: *coming soon* <!-- docs/screenshots/… -->
 
+## Status
+
+MuSync is running as a **closed beta** with my own pen-and-paper groups. New accounts can only be created with an invite code, so there is no public sign-up. To try it yourself, run it locally (see [Running locally](#running-locally)).
+
 ## Features
 
 | Area | What it does |
