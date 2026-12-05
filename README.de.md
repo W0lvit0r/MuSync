@@ -2,32 +2,86 @@
 
 [English](README.md) · **Deutsch**
 
-**Eine Begleit-App für Pen-&-Paper-Gruppen: ein gemeinsamer Ort für eine D&D-5e-Kampagne, mit Musik und Atmosphäre, die live auf allen Geräten der Spieler synchron läuft.**
+[![CI](https://github.com/W0lvit0r/MusyncMonoRepo/actions/workflows/ci.yml/badge.svg)](https://github.com/W0lvit0r/MusyncMonoRepo/actions/workflows/ci.yml)
 
-MuSync entstand aus einem Problem an meinem eigenen Spieltisch: Als Spielleiter wollte ich ein Kampfthema oder Regengeräusche starten und sie bei allen Spielern im selben Moment abspielen, egal ob sie am Tisch sitzen oder online dabei sind. Daraus ist ein vollständiger Kampagnen-Hub geworden, den meine Gruppen in ihren Sessions nutzen.
+**Eine Begleit-App für Pen-&-Paper-Gruppen: Musik, Atmosphäre und Soundeffekte laufen live und synchron auf allen Geräten der Spieler. Daraus wächst ein Werkzeug, mit dem Gruppen ihre ganze Kampagne führen können.**
 
-> Screenshots: *folgen* <!-- docs/screenshots/… -->
+MuSync entstand aus einem Problem an meinem eigenen Spieltisch: Als Spielleiter wollte ich ein Kampfthema oder Regengeräusche starten und sie bei allen Spielern im selben Moment abspielen, egal ob sie am Tisch sitzen oder online dabei sind. Dieser Teil, der Musik-Sync, funktioniert heute und läuft in meinen Sessions. Drumherum baue ich die übrigen Werkzeuge für eine Kampagne.
+
+![Das MuSync-Dashboard der Spielleitung: Playlists, Soundboard und Ambience-Ebenen](docs/screenshots/04-musync-dm-view.png)
 
 ## Status
 
 MuSync läuft als **geschlossene Beta** mit meinen eigenen Pen-&-Paper-Gruppen. Neue Accounts lassen sich nur mit einem Einladungscode anlegen, eine öffentliche Registrierung gibt es nicht. Wer es ausprobieren möchte, kann es lokal starten (siehe [Lokal starten](#lokal-starten)).
 
-## Funktionen
+Der Musik-Sync ist der Schwerpunkt und regelmäßig im Einsatz. Die übrigen Kampagnen-Werkzeuge sind noch in Arbeit.
 
-| Bereich | Was es kann |
+## MuSync: Musik-Sync (im Einsatz)
+
+| | |
 |---|---|
-| **Musik-Sync** | Die Spielleitung steuert Playlists, Ambience-Ebenen und ein Soundboard; Play/Pause/Skip wird per WebSocket (STOMP) an alle Clients verteilt, sodass alle synchron bleiben. |
-| **Charakterbögen** | Vollständiger 5e-Charaktereditor (Spezies, Klassen & Unterklassen, Hintergründe, Talente, Übungen, Zustände), berechnete Bogenwerte und Import bestehender PDF-Charakterbögen. |
-| **Zauber** | Zauberlisten und Zauberbücher, Zauberplätze, Regeln für das Wirken auf höheren Graden. |
-| **Inventar & PotionCraft** | Gegenstandskatalog, Inventare pro Charakter und ein Crafting-System, in dem Spieler Rezepte lernen und gemeinsam Tränke brauen. |
-| **Kampagnen-Tools** | Session-Notizen mit Bildern (Rich-Text-Editor), Terminplanung, ein Consent-Sheet für Safety Tools, Anwesenheitsanzeige, Musikwünsche. |
-| **Accounts** | Login mit JWT, Einladungscodes für Kampagnen, Passwort-Reset per E-Mail. |
+| **Dashboard der Spielleitung** | Playlists mit Abspielen und Zufallswiedergabe, ein Soundboard für einzelne Effekte (Donner, Erdbeben, …) und ein Ambience-Board, jeweils in Tabs sortiert. |
+| **Mehrere Ebenen** | Ein Musiktrack und mehrere Ambience-Loops gleichzeitig (z. B. *Gentle Waves* + *Light Rain*), jeweils mit eigener Lautstärke. |
+| **Live-Sync** | Play, Pause, Skip und jede Änderung an Soundboard oder Ambience gehen per WebSocket an alle, sodass alle im selben Moment dasselbe hören. |
+| **Spieleransicht** | Zeigt, was gerade läuft, und jede Person stellt ihre eigene Lautstärke für Musik, Soundboard und jede Ambience-Ebene ein. |
+| **Kampagnen** | Kampagne anlegen oder per Code beitreten; das Kampagnen-Dashboard zeigt, wer online ist. |
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/05-musync-player-view.png" alt="Spieleransicht mit laufendem Track und Lautstärkereglern für Soundboard und Ambience"></td>
+    <td width="50%"><img src="docs/screenshots/03-campaign-dashboard.png" alt="Kampagnen-Dashboard mit Spielern online und den Werkzeug-Kacheln"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Spieleransicht: was gerade läuft, mit eigenen Lautstärkereglern</sub></td>
+    <td align="center"><sub>Kampagnen-Dashboard: wer online ist und die Werkzeuge der Kampagne</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/01-login.png" alt="Login"></td>
+    <td width="50%"><img src="docs/screenshots/02-campaigns.png" alt="Kampagnenliste mit Beitreten und Neu anlegen"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Login</sub></td>
+    <td align="center"><sub>Deine Kampagnen: per Code beitreten oder eine eigene anlegen</sub></td>
+  </tr>
+</table>
+
+## Ausblick
+
+### Als Nächstes für MuSync
+
+- **Musikwünsche** von Spielenden an die Spielleitung
+- **Szenen:** Musik, Ambience und Soundeffekte bündeln und eine gespeicherte Szene auf Knopfdruck starten, statt Playlist und passendes Ambience einzeln herauszusuchen
+- **Makro-Unterstützung**, z. B. für Stream Decks
+- **Gezielte Soundeffekte**, die nur bei einzelnen Spielenden statt bei allen abgespielt werden
+- **Song-Uploads**, damit die Spielleitung lokale Musik mit den Spielenden teilen kann
+- **Freies Hören**, ohne erst einer Session beizutreten, wie bei einem normalen Musikplayer
+- **Designs**, aus denen Spielleitung und Spielende wählen können
+
+### Das große Ganze
+
+Im kommenden Jahr soll MuSync mehr werden als ein Dienst zur Musiksynchronisation: ein Ort, an dem Gruppen ihre komplette Kampagne planen, verwalten und um sinnvolle Werkzeuge erweitern. Teile davon gibt es schon im Code und werden gerade ausgebaut:
+
+- **Charaktere** anlegen und bestehende D&D-Charakterbögen (PDF) importieren
+- **Inventar** für jeden Charakter und für die Gruppe
+- **Notizen**, persönlich und gemeinsam mit der Gruppe
+- **DM-Bereich**, um ohne Umwege Homebrew (Monster, Gegenstände, …) zu schreiben
+- **PotionCraft:** gemeinsam Rezepte lernen und Tränke brauen
+- **Terminfindung** für die nächste Session, ohne langes Hin und Her im Gruppenchat
+- **Consent Sheets**, die die Spielleitung anlegt und die Spielenden ausfüllen
 
 ## Tech-Stack
 
-**Backend** — Java 17, Spring Boot 3.4, Spring WebSocket (STOMP), PostgreSQL, Flyway-Migrationen, Apache PDFBox, Maven-Multi-Modul-Build, Docker
-**Frontend** — React 19, TypeScript, Vite, Tailwind CSS, Tiptap, als Desktop-App mit **Tauri 2** gebaut
-**Tests** — JUnit (inkl. Migrationstests gegen echtes PostgreSQL), Vitest + React Testing Library
+**Backend:** Java 17, Spring Boot 3.4, Spring WebSocket (STOMP), PostgreSQL, Flyway-Migrationen, Apache PDFBox, Maven-Multi-Modul-Build, Docker
+**Frontend:** React 19, TypeScript, Vite, Tailwind CSS, Tiptap, als Desktop-App mit **Tauri 2** gebaut
+**Tests & CI:** JUnit (inkl. Migrationstests gegen echtes PostgreSQL per Testcontainers), Vitest + React Testing Library, GitHub Actions
+
+## Sicherheit
+
+- Zustandslose JWT-Authentifizierung: Die User-ID kommt aus dem geprüften Token, nie aus der Anfrage.
+- Jede Kampagnen-Route und jedes WebSocket-Abo prüft die Mitgliedschaft; Aktionen der Spielleitung prüfen den Besitz der Kampagne.
+- Registrierung nur mit Einladung: Einladungscodes gelten einmal, neue Accounts werden von Hand freigeschaltet.
+- Codes zum Zurücksetzen des Passworts sind zufällig, werden gehasht gespeichert, laufen nach 30 Minuten ab und funktionieren nur einmal.
+- Rate-Limits für Login und Passwort-Reset.
 
 ## Aufbau des Repositorys
 
@@ -39,6 +93,7 @@ MusicSync/MusicSync/            Spring-Boot-Backend (Maven-Multi-Modul)
 └── docs/                       API-Verträge und Leitfaden für Datenbankmigrationen
 MusicSync Frontend/
 └── music-sync-frontend/        React- + Tauri-Desktop-Client
+docs/screenshots/               die Screenshots dieser README
 ```
 
 ## Lokal starten
@@ -49,7 +104,7 @@ MusicSync Frontend/
 # Backend
 cd MusicSync/MusicSync
 # DB-, Mail- und JWT-Einstellungen in config/application.properties (gitignored) hinterlegen,
-# JWT_SECRET muss gesetzt sein
+# JWT_SECRET muss gesetzt sein (mindestens 32 Zeichen)
 mvn spring-boot:run -pl musicsync-server
 
 # Frontend (Dev-Server im Browser)
