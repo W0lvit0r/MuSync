@@ -9,7 +9,8 @@ musicsync-server/src/main/resources/application-prod.properties
 musicsync-server/src/main/resources/application-local.properties
 # Local-only config lives outside src/main/resources so it never ends up in the
 # jar/Docker image; Spring Boot loads ./config/ from the working directory.
-config/
+/config/
+/musicsync-server/config/
 
 ### IntelliJ IDEA ###
 .idea/modules.xml
