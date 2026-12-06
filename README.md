@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](README.de.md)
 
-[![CI](https://github.com/W0lvit0r/MusyncMonoRepo/actions/workflows/ci.yml/badge.svg)](https://github.com/W0lvit0r/MusyncMonoRepo/actions/workflows/ci.yml)
+[![CI](https://github.com/W0lvit0r/MuSync/actions/workflows/ci.yml/badge.svg)](https://github.com/W0lvit0r/MuSync/actions/workflows/ci.yml)
 
 **A companion app for pen-and-paper groups: music, ambience and sound effects synced live to every player's device, and growing into a hub for running a whole campaign.**
 
