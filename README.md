@@ -6,9 +6,7 @@
 
 **A companion app for pen-and-paper groups: music, ambience and sound effects synced live to every player's device, and growing into a hub for running a whole campaign.**
 
-MuSync started with a single problem from my own table: as the DM, I wanted to start a battle theme or a rain ambience and have it play for every player at the same moment, whether they sit at my table or join remotely. That part, the music sync, works today and is in use at my sessions. Around it I'm building the rest of a campaign toolkit.
-
-![The DM's MuSync dashboard: playlists, soundboard and ambience layers](docs/screenshots/04-musync-dm-view.png)
+MuSync started with a problem at my own table. As the DM I wanted to start a battle theme or a rain ambience and have every player hear it at the same moment, whether they sit at the table or join remotely. We tried Spotify's Listen Along for that, but it was never reliable enough for our sessions. So I built MuSync. The music sync works today and runs at my sessions; around it I'm building the rest of a campaign toolkit.
 
 ## Status
 
@@ -16,34 +14,27 @@ MuSync is running as a **closed beta** with my own pen-and-paper groups. New acc
 
 The music sync is the main focus and is in regular use. The other campaign tools are work in progress.
 
-## MuSync: music sync (in use)
+## A session with MuSync
 
-| | |
-|---|---|
-| **DM dashboard** | Playlists with play and shuffle, a soundboard for one-off effects (thunder, earthquake, …) and an ambience board, each organised in tabs. |
-| **Layered audio** | One music track and several ambience loops at once (e.g. *Gentle Waves* + *Light Rain*), each with its own volume. |
-| **Live sync** | Play, pause, skip and every soundboard or ambience change is broadcast over WebSockets, so all players hear the same thing at the same moment. |
-| **Player view** | Shows what's playing and lets each player set their own volume for music, soundboard and every ambience layer. |
-| **Campaigns** | Create a campaign or join one with a code; the campaign dashboard shows who is online. |
+**1. Log in.** Accounts are invite-only during the beta.
 
-<table>
-  <tr>
-    <td width="50%"><img src="docs/screenshots/05-musync-player-view.png" alt="Player view with the running track, soundboard and ambience volume sliders"></td>
-    <td width="50%"><img src="docs/screenshots/03-campaign-dashboard.png" alt="Campaign dashboard with players online and the tool tiles"></td>
-  </tr>
-  <tr>
-    <td align="center"><sub>Player view: what's playing, with personal volume controls</sub></td>
-    <td align="center"><sub>Campaign dashboard: players online and the campaign's tools</sub></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="docs/screenshots/01-login.png" alt="Login screen"></td>
-    <td width="50%"><img src="docs/screenshots/02-campaigns.png" alt="Campaign list with join and create buttons"></td>
-  </tr>
-  <tr>
-    <td align="center"><sub>Login</sub></td>
-    <td align="center"><sub>Your campaigns: join one with a code or create your own</sub></td>
-  </tr>
-</table>
+<p align="center"><img src="docs/screenshots/01-login.png" alt="Login screen" width="460"></p>
+
+**2. Pick a campaign.** Join a friend's campaign with a code, or start your own. The crown marks campaigns you run as DM.
+
+<p align="center"><img src="docs/screenshots/02-campaigns.png" alt="Campaign list with Join Campaign and New Campaign" width="900"></p>
+
+**3. Open the campaign dashboard.** It shows who is online and leads to the campaign's tools. MuSync is the one in use; the other tiles are being built (see [the bigger picture](#the-bigger-picture)).
+
+<p align="center"><img src="docs/screenshots/03-campaign-dashboard.png" alt="Campaign dashboard with players online and tool tiles" width="700"></p>
+
+**4. The DM sets the scene.** Playlists on the left, a soundboard for one-off effects like thunder in the middle, ambience loops on the right. Here a track from *Astral Shores* plays together with *Gentle Waves* and *Light Rain*, each layer with its own volume. Every play, pause, skip and change goes out over WebSockets to all players.
+
+<p align="center"><img src="docs/screenshots/04-musync-dm-view.png" alt="DM dashboard with playlists, soundboard and ambience" width="900"></p>
+
+**5. Everyone hears the same thing.** Players see what is playing and set their own volume for the music, the soundboard and each ambience layer, without changing it for anyone else.
+
+<p align="center"><img src="docs/screenshots/05-musync-player-view.png" alt="Player view with the running track and volume sliders" width="520"></p>
 
 ## Roadmap
 
