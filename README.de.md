@@ -6,9 +6,7 @@
 
 **Eine Begleit-App für Pen-&-Paper-Gruppen: Musik, Atmosphäre und Soundeffekte laufen live und synchron auf allen Geräten der Spieler. Daraus wächst ein Werkzeug, mit dem Gruppen ihre ganze Kampagne führen können.**
 
-MuSync entstand aus einem Problem an meinem eigenen Spieltisch: Als Spielleiter wollte ich ein Kampfthema oder Regengeräusche starten und sie bei allen Spielern im selben Moment abspielen, egal ob sie am Tisch sitzen oder online dabei sind. Dieser Teil, der Musik-Sync, funktioniert heute und läuft in meinen Sessions. Drumherum baue ich die übrigen Werkzeuge für eine Kampagne.
-
-![Das MuSync-Dashboard der Spielleitung: Playlists, Soundboard und Ambience-Ebenen](docs/screenshots/04-musync-dm-view.png)
+MuSync entstand aus einem Problem an meinem eigenen Spieltisch. Als Spielleiter wollte ich ein Kampfthema oder Regengeräusche starten, und alle sollten es im selben Moment hören, egal ob sie am Tisch sitzen oder online dabei sind. Wir haben es mit Spotifys „Listen Along“ versucht, aber das war für unsere Sessions nie zuverlässig genug. Also habe ich MuSync gebaut. Der Musik-Sync funktioniert heute und läuft in meinen Sessions; drumherum baue ich die übrigen Werkzeuge für eine Kampagne.
 
 ## Status
 
@@ -16,34 +14,27 @@ MuSync läuft als **geschlossene Beta** mit meinen eigenen Pen-&-Paper-Gruppen. 
 
 Der Musik-Sync ist der Schwerpunkt und regelmäßig im Einsatz. Die übrigen Kampagnen-Werkzeuge sind noch in Arbeit.
 
-## MuSync: Musik-Sync (im Einsatz)
+## Eine Session mit MuSync
 
-| | |
-|---|---|
-| **Dashboard der Spielleitung** | Playlists mit Abspielen und Zufallswiedergabe, ein Soundboard für einzelne Effekte (Donner, Erdbeben, …) und ein Ambience-Board, jeweils in Tabs sortiert. |
-| **Mehrere Ebenen** | Ein Musiktrack und mehrere Ambience-Loops gleichzeitig (z. B. *Gentle Waves* + *Light Rain*), jeweils mit eigener Lautstärke. |
-| **Live-Sync** | Play, Pause, Skip und jede Änderung an Soundboard oder Ambience gehen per WebSocket an alle, sodass alle im selben Moment dasselbe hören. |
-| **Spieleransicht** | Zeigt, was gerade läuft, und jede Person stellt ihre eigene Lautstärke für Musik, Soundboard und jede Ambience-Ebene ein. |
-| **Kampagnen** | Kampagne anlegen oder per Code beitreten; das Kampagnen-Dashboard zeigt, wer online ist. |
+**1. Einloggen.** Während der Beta gibt es Accounts nur auf Einladung.
 
-<table>
-  <tr>
-    <td width="50%"><img src="docs/screenshots/05-musync-player-view.png" alt="Spieleransicht mit laufendem Track und Lautstärkereglern für Soundboard und Ambience"></td>
-    <td width="50%"><img src="docs/screenshots/03-campaign-dashboard.png" alt="Kampagnen-Dashboard mit Spielern online und den Werkzeug-Kacheln"></td>
-  </tr>
-  <tr>
-    <td align="center"><sub>Spieleransicht: was gerade läuft, mit eigenen Lautstärkereglern</sub></td>
-    <td align="center"><sub>Kampagnen-Dashboard: wer online ist und die Werkzeuge der Kampagne</sub></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="docs/screenshots/01-login.png" alt="Login"></td>
-    <td width="50%"><img src="docs/screenshots/02-campaigns.png" alt="Kampagnenliste mit Beitreten und Neu anlegen"></td>
-  </tr>
-  <tr>
-    <td align="center"><sub>Login</sub></td>
-    <td align="center"><sub>Deine Kampagnen: per Code beitreten oder eine eigene anlegen</sub></td>
-  </tr>
-</table>
+<p align="center"><img src="docs/screenshots/01-login.png" alt="Login" width="460"></p>
+
+**2. Kampagne wählen.** Per Code der Kampagne von Freund*innen beitreten oder eine eigene anlegen. Die Krone markiert Kampagnen, die man selbst leitet.
+
+<p align="center"><img src="docs/screenshots/02-campaigns.png" alt="Kampagnenliste mit Beitreten und Neu anlegen" width="900"></p>
+
+**3. Das Kampagnen-Dashboard öffnen.** Es zeigt, wer online ist, und führt zu den Werkzeugen der Kampagne. MuSync ist im Einsatz, die übrigen Kacheln sind im Bau (siehe [Das große Ganze](#das-große-ganze)).
+
+<p align="center"><img src="docs/screenshots/03-campaign-dashboard.png" alt="Kampagnen-Dashboard mit Spielern online und Werkzeug-Kacheln" width="700"></p>
+
+**4. Die Spielleitung setzt die Szene.** Links die Playlists, in der Mitte ein Soundboard für einzelne Effekte wie Donner, rechts die Ambience-Loops. Hier läuft ein Track aus *Astral Shores* zusammen mit *Gentle Waves* und *Light Rain*, jede Ebene mit eigener Lautstärke. Jedes Play, Pause, Skip und jede Änderung geht per WebSocket an alle Spielenden.
+
+<p align="center"><img src="docs/screenshots/04-musync-dm-view.png" alt="Dashboard der Spielleitung mit Playlists, Soundboard und Ambience" width="900"></p>
+
+**5. Alle hören dasselbe.** Die Spielenden sehen, was gerade läuft, und stellen die Lautstärke für Musik, Soundboard und jede Ambience-Ebene für sich ein, ohne sie bei anderen zu ändern.
+
+<p align="center"><img src="docs/screenshots/05-musync-player-view.png" alt="Spieleransicht mit laufendem Track und Lautstärkereglern" width="520"></p>
 
 ## Ausblick
 
