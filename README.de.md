@@ -106,6 +106,10 @@ cd "MusicSync Frontend/music-sync-frontend" && npm install && npm run tauri dev
 - Das Datenbankschema wird mit Flyway versioniert; Regeldaten werden aus kuratierten JSON-Dateien geladen, die die Skripte in `curation/` erzeugen.
 - Live-Funktionen (Musik, Ambience, Soundboard, Anwesenheit) laufen über STOMP-Topics pro Kampagne, z. B. `/topic/campaign/{id}/music`.
 
+## Entwickelt mit KI-Unterstützung
+
+MuSync ist bewusst zusammen mit einem KI-Coding-Assistenten (Claude Code) entstanden: Ich wollte lernen, KI-Werkzeuge in echter Softwareentwicklung sicher einzusetzen. Commits, die mit seiner Hilfe entstanden sind, tragen den Vermerk `Co-Authored-By: Claude`. Idee, Anforderungen und die Entscheidungen, was wie gebaut wird, kommen von mir; jede Änderung muss vor dem Merge die Testsuite und die CI bestehen.
+
 ## Rechtliches
 
 This work includes material from the System Reference Document 5.1 ("SRD 5.1") by Wizards of the Coast LLC, available at https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.
@@ -114,4 +118,4 @@ MuSync ist ein inoffizielles Fanprojekt und steht in keiner Verbindung zu Wizard
 
 ## Autor
 
-Niklas „Roe" Wolf · [roefolio.de](https://roefolio.de) · [github.com/w0lvit0r](https://github.com/w0lvit0r)
+Niklas „Roe“ Wolf · [roefolio.de](https://roefolio.de) · [github.com/w0lvit0r](https://github.com/w0lvit0r)
