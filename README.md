@@ -77,14 +77,13 @@ Over the coming year, MuSync is meant to become more than a music sync service: 
 ## Repository layout
 
 ```
-MusicSync/MusicSync/            Spring Boot backend (Maven multi-module)
-├── musicsync-common/           shared code
-├── musicsync-server/           REST + WebSocket server, Flyway migrations, seed data
-├── curation/                   Node scripts that turn SRD source data into seed files
-└── docs/                       API contracts and database migration guide
-MusicSync Frontend/
-└── music-sync-frontend/        React + Tauri desktop client
-docs/screenshots/               the screenshots in this README
+backend/                Spring Boot backend (Maven multi-module)
+├── musicsync-common/   shared code
+├── musicsync-server/   REST + WebSocket server, Flyway migrations, seed data
+├── curation/           Node scripts that turn SRD source data into seed files
+└── docs/               API contracts and database migration guide
+frontend/               React + Tauri desktop client
+docs/screenshots/       the screenshots in this README
 ```
 
 ## Development notes
@@ -94,10 +93,10 @@ MuSync isn't packaged for self-hosting yet: running it needs your own PostgreSQL
 ```bash
 # Backend: Java 17, Maven; needs config/application.properties (gitignored)
 # and JWT_SECRET (at least 32 characters) in the environment
-cd MusicSync/MusicSync && mvn spring-boot:run -pl musicsync-server
+cd backend && mvn spring-boot:run -pl musicsync-server
 
 # Frontend: Node 20+, Rust toolchain for Tauri
-cd "MusicSync Frontend/music-sync-frontend" && npm install && npm run tauri dev
+cd frontend && npm install && npm run tauri dev
 ```
 
 ## Architecture notes

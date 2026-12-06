@@ -2,8 +2,8 @@
 DB-Dumps/
 
 # Old source snapshot and players' character sheets
-MusicSync/MusicSync.zip
-MusicSync/TestData/
+**/MusicSync.zip
+**/TestData/
 
 # Local tooling state
 .claude/

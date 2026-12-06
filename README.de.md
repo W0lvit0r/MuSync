@@ -77,14 +77,13 @@ Im kommenden Jahr soll MuSync mehr werden als ein Dienst zur Musiksynchronisatio
 ## Aufbau des Repositorys
 
 ```
-MusicSync/MusicSync/            Spring-Boot-Backend (Maven-Multi-Modul)
-├── musicsync-common/           gemeinsamer Code
-├── musicsync-server/           REST- und WebSocket-Server, Flyway-Migrationen, Seed-Daten
-├── curation/                   Node-Skripte, die SRD-Quelldaten in Seed-Dateien umwandeln
-└── docs/                       API-Verträge und Leitfaden für Datenbankmigrationen
-MusicSync Frontend/
-└── music-sync-frontend/        React- + Tauri-Desktop-Client
-docs/screenshots/               die Screenshots dieser README
+backend/                Spring-Boot-Backend (Maven-Multi-Modul)
+├── musicsync-common/   gemeinsamer Code
+├── musicsync-server/   REST- und WebSocket-Server, Flyway-Migrationen, Seed-Daten
+├── curation/           Node-Skripte, die SRD-Quelldaten in Seed-Dateien umwandeln
+└── docs/               API-Verträge und Leitfaden für Datenbankmigrationen
+frontend/               React- + Tauri-Desktop-Client
+docs/screenshots/       die Screenshots dieser README
 ```
 
 ## Hinweise für Entwickler
@@ -94,10 +93,10 @@ MuSync ist noch nicht zum Selbst-Hosten aufbereitet: Zum Betrieb braucht es eine
 ```bash
 # Backend: Java 17, Maven; braucht config/application.properties (gitignored)
 # und JWT_SECRET (mindestens 32 Zeichen) als Umgebungsvariable
-cd MusicSync/MusicSync && mvn spring-boot:run -pl musicsync-server
+cd backend && mvn spring-boot:run -pl musicsync-server
 
 # Frontend: Node 20+, Rust-Toolchain für Tauri
-cd "MusicSync Frontend/music-sync-frontend" && npm install && npm run tauri dev
+cd frontend && npm install && npm run tauri dev
 ```
 
 ## Architektur

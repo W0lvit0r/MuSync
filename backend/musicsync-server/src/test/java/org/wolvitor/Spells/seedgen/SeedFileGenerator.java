@@ -37,7 +37,7 @@ import java.util.Locale;
 // parsing it reuses; its own "test" is Assumptions-gated so a plain
 // `mvn test` always skips it.
 //
-// Run it with (from MusicSync/MusicSync/, the repo root):
+// Run it with (from backend/, the Maven root):
 //   mvn -q -pl musicsync-server test-compile
 //   mvn -q -pl musicsync-server test -Dtest=SeedFileGenerator#generateSeedFile -DgenerateSeed=true
 //
